@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a09">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="«Смена на карьерном экскаваторе: туман в разрезе» — браузерный survival-триллер и симулятор ночного оператора. Процедурная графика Canvas и синтезированный звук Web Audio.">
+  <title>Смена на карьерном экскаваторе: туман в разрезе</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app" class="machine" data-state="menu" data-danger="none">
+    <!-- ======================= ЛОБОВОЕ СТЕКЛО ======================= -->
+    <section id="windshield" class="windshield" aria-label="Вид из кабины шагающего экскаватора">
+      <canvas id="scene" aria-label="Ночной угольный разрез: уступы, туман, снег, стрела экскаватора"></canvas>
+
+      <!-- Помехи поверх сцены -->
+      <div id="interference" class="interference" aria-hidden="true"></div>
+      <div class="glass-glare" aria-hidden="true"></div>
+      <div class="glass-frame" aria-hidden="true">
+        <span class="frame-pillar frame-pillar--left"></span>
+        <span class="frame-pillar frame-pillar--right"></span>
+        <span class="frame-rivet frame-rivet--1"></span>
+        <span class="frame-rivet frame-rivet--2"></span>
+        <span class="frame-rivet frame-rivet--3"></span>
+        <span class="frame-rivet frame-rivet--4"></span>
+      </div>
+
+      <!-- Игровой HUD -->
+      <div class="hud" aria-label="Показатели смены">
+        <div class="hud-top">
+          <div class="hud-brand plate">
+            <span class="brand-mark" aria-hidden="true">ЭШ</span>
+            <span class="brand-text">
+              <strong>ЭШ-20/90 · БОРТ 04</strong>
+              <small>РАЗРЕЗ «СЕВЕРНЫЙ-2»</small>
+            </span>
+          </div>
+
+          <div class="shift-clock plate" aria-label="Часы смены">
+            <span class="clock-label">СМЕНА</span>
+            <output id="shiftClock" class="clock-value">00:00</output>
+            <span id="shiftLeft" class="clock-sub">до рассвета 06:00</span>
+          </div>
+
+          <div class="plan-card plate">
+            <div class="plan-head">
+              <span>ПЛАН ПОГРУЗКИ</span>
+              <strong><span id="planCount">0</span><i>/</i><span id="planGoal">5</span></strong>
+            </div>
+            <div id="planPips" class="plan-pips" aria-hidden="true"></div>
+            <small class="plan-sub">6 рейсов по графику · допускается 1 пропуск</small>
+          </div>
+        </div>
+
+        <div class="hud-meters" aria-label="Шкалы состояния">
+          <div class="meter" data-meter="battery">
+            <span class="meter-name">БАТАРЕЯ</span>
+            <span class="meter-track"><i id="barBattery"></i></span>
+            <output id="hudBattery" class="meter-value">86%</output>
+          </div>
+          <div class="meter" data-meter="temp">
+            <span class="meter-name">ДВИГАТЕЛЬ</span>
+            <span class="meter-track"><i id="barTemp"></i></span>
+            <output id="hudTemp" class="meter-value">68°</output>
+          </div>
+          <div class="meter" data-meter="noise">
+            <span class="meter-name">ШУМ</span>
+            <span class="meter-track"><i id="barNoise"></i></span>
+            <output id="hudNoise" class="meter-value">26%</output>
+          </div>
+          <div class="meter" data-meter="cabin">
+            <span class="meter-name">КАБИНА</span>
+            <span class="meter-track"><i id="barCabin"></i></span>
+            <output id="hudCabin" class="meter-value">+16°</output>
+          </div>
+        </div>
+
+        <div id="threatBadge" class="threat-badge" data-level="0">
+          <span class="threat-led" aria-hidden="true"></span>
+          <span id="threatText">ЭФИР ЧИСТ</span>
+        </div>
+
+        <button id="btnPause" class="hud-pause" type="button" aria-label="Пауза">
+          <span class="hud-pause__icon" aria-hidden="true"><i></i><i></i></span>
+          <span class="hud-pause__label">ПАУЗА</span>
+        </button>
+
+        <div id="threatPanel" class="threat-panel" aria-hidden="true">
+          <span class="threat-panel__label">ЦЕЛЬ В ЛУЧЕ</span>
+          <span class="threat-panel__track"><i id="focusBar"></i></span>
+          <span id="focusText" class="threat-panel__value">0.0 с</span>
+        </div>
+      </div>
+
+      <!-- Сообщение рации -->
+      <div id="radioTicker" class="radio-ticker" role="status" aria-live="polite">
+        <span class="ticker-tag">РАЦИЯ 142.7</span>
+        <p id="radioText">Диспетчер: смена принята. Связь на третьем канале.</p>
+      </div>
+
+      <!-- Контекстная подсказка -->
+      <div id="contextHint" class="context-hint">
+        <span class="hint-key" id="hintKey">ЛКМ / F</span>
+        <span class="hint-text" id="hintText">Прожектор</span>
+      </div>
+    </section>
+
+    <!-- ======================= ПРИБОРНАЯ ПАНЕЛЬ ======================= -->
+    <section id="dashboard" class="dashboard" aria-label="Приборная панель машиниста">
+      <div class="dash-rail" aria-hidden="true">
+        <span>ПУЛЬТ МАШИНИСТА</span>
+        <span class="dash-rail__mid">ЭШ-20/90 · СЕКТОР ПОГРУЗКИ 4</span>
+        <span>СМЕНА 00:00—06:00</span>
+      </div>
+
+      <div class="dash-grid">
+        <!-- Приборы -->
+        <section class="panel-block gauges-block" aria-label="Стрелочные приборы">
+          <header class="block-head">
+            <span><b>01</b> / ПРИБОРЫ</span>
+            <span id="engineStateTag" class="block-note">ДВИГАТЕЛЬ: РАБОТА</span>
+          </header>
+
+          <div class="gauges">
+            <div id="gaugePressure" class="gauge" style="--angle:-120deg">
+              <div class="gauge-face">
+                <span class="gauge-ring" aria-hidden="true"></span>
+                <span class="gauge-zone gauge-zone--hot" aria-hidden="true"></span>
+                <span class="gauge-needle" aria-hidden="true"></span>
+                <span class="gauge-cap" aria-hidden="true"></span>
+                <output id="pressureValue" class="gauge-value">120</output>
+              </div>
+              <div class="gauge-label">ДАВЛЕНИЕ <small>кгс/см²</small></div>
+            </div>
+
+            <div id="gaugeTemp" class="gauge gauge--temp" style="--angle:-120deg">
+              <div class="gauge-face">
+                <span class="gauge-ring" aria-hidden="true"></span>
+                <span class="gauge-zone gauge-zone--hot" aria-hidden="true"></span>
+                <span class="gauge-needle" aria-hidden="true"></span>
+                <span class="gauge-cap" aria-hidden="true"></span>
+                <output id="tempValue" class="gauge-value">68</output>
+              </div>
+              <div class="gauge-label">ДВИГАТЕЛЬ <small>°C</small></div>
+            </div>
+
+            <div id="gaugeBattery" class="gauge gauge--battery" style="--angle:-120deg">
+              <div class="gauge-face">
+                <span class="gauge-ring" aria-hidden="true"></span>
+                <span class="gauge-zone gauge-zone--cold" aria-hidden="true"></span>
+                <span class="gauge-needle" aria-hidden="true"></span>
+                <span class="gauge-cap" aria-hidden="true"></span>
+                <output id="batteryValue" class="gauge-value">86</output>
+              </div>
+              <div class="gauge-label">БАТАРЕЯ <small>%</small></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Управление -->
+        <section class="panel-block controls-block" aria-label="Органы управления">
+          <header class="block-head">
+            <span><b>02</b> / УПРАВЛЕНИЕ</span>
+            <span class="block-note">ТУМБЛЕРЫ ЖЁСТКОГО ХОДА</span>
+          </header>
+
+          <div class="controls-row">
+            <div class="toggle-pair">
+              <button id="btnEngine" class="toggle-unit" type="button" aria-pressed="true" aria-label="Двигатель: включён. Клавиша E">
+                <span class="toggle-label">ДВИГАТЕЛЬ <kbd>E</kbd></span>
+                <span class="rocker" aria-hidden="true"><i class="rocker-knob"></i></span>
+                <span id="engineBtnText" class="toggle-state">РАБОТА</span>
+              </button>
+
+              <button id="btnLight" class="toggle-unit" type="button" aria-pressed="false" aria-label="Прожектор: выключен. Клавиша F или левая кнопка мыши">
+                <span class="toggle-label">ПРОЖЕКТОР <kbd>F</kbd></span>
+                <span class="rocker" aria-hidden="true"><i class="rocker-knob"></i></span>
+                <span id="lightBtnText" class="toggle-state">ВЫКЛ</span>
+              </button>
+            </div>
+
+            <button id="btnBucket" class="work-button" type="button" aria-label="Работа ковшом. Клавиша Пробел">
+              <span class="work-button__key">ПРОБЕЛ</span>
+              <span class="work-button__body">
+                <strong id="bucketBtnText">ЗАЧЕРПНУТЬ</strong>
+                <small id="bucketBtnSub">Ковш пуст · ведите стрелу в забой</small>
+              </span>
+              <span class="work-button__chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <p id="silenceTip" class="silence-tip">
+            <span class="tip-led" aria-hidden="true"></span>
+            <span class="only-desktop">РЕЖИМ ТИШИНЫ: <b>E</b> + <b>F</b> — двигатель и свет выключены. Кабина остывает.</span>
+            <span class="only-touch">РЕЖИМ ТИШИНЫ: выключите <b>ДВИГАТЕЛЬ</b> и <b>ПРОЖЕКТОР</b>. Кабина остывает.</span>
+          </p>
+        </section>
+
+        <!-- Рация и кабина -->
+        <section class="panel-block radio-block" aria-label="Рация и микроклимат кабины">
+          <header class="block-head">
+            <span><b>03</b> / РАЦИЯ И КАБИНА</span>
+            <span id="radioChannel" class="block-note">142.700 МГц</span>
+          </header>
+
+          <div class="radio-unit">
+            <div class="radio-speaker" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="radio-face">
+              <div class="radio-led-row">
+                <span class="led led--green is-on" id="ledRadio" aria-hidden="true"></span>
+                <span class="radio-led-caption">ПРИЁМ</span>
+                <span id="signalBars" class="signal-bars" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="radio-screen">
+                <span id="radioLine1">КАНАЛ 03 · 00:00</span>
+                <small id="radioLine2">Диспетчер на связи</small>
+              </div>
+              <div class="radio-knobs">
+                <span>ГРОМКОСТЬ</span>
+                <button id="btnMute" class="mini-btn" type="button" aria-pressed="false">ЗВУК ВКЛ</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cabin-strip">
+            <div class="cabin-strip__head">
+              <span>В КАБИНЕ</span>
+              <output id="cabinValue">+16 °C</output>
+            </div>
+            <div class="cabin-bar" aria-hidden="true"><i id="cabinBar"></i><span></span></div>
+            <small>Обогрев — только от работающего двигателя</small>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Общие эффекты: виньетка и зерно -->
+    <div class="fx-vignette" aria-hidden="true"></div>
+    <div class="fx-grain" aria-hidden="true"></div>
+
+    <!-- ======================= СТАРТОВЫЙ ЭКРАН ======================= -->
+    <section id="screenStart" class="screen screen--start" aria-labelledby="startTitle">
+      <div class="start-shell">
+        <div class="start-hero">
+          <div class="hero-stamp" aria-hidden="true">
+            <span>ЭШ-20/90</span>
+            <b>БОРТ 04</b>
+            <span>НОЧНАЯ</span>
+          </div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> НОЧНАЯ СМЕНА · 00:00 — 06:00</p>
+          <h1 id="startTitle" class="hero-title">
+            Смена на карьерном экскаваторе
+            <span class="hero-title__accent">туман в разрезе</span>
+          </h1>
+          <p class="hero-lead">
+            Вы в кабине шагающего экскаватора на краю угольного разреза. До рассвета — шесть часов,
+            пять самосвалов и то, что бродит в тумане. Свет притягивает. Шум будит. Тишина спасает — но недолго.
+          </p>
+
+          <dl class="hero-facts">
+            <div><dt>06:00</dt><dd>рассвет и конец смены</dd></div>
+            <div><dt>05</dt><dd>самосвалов по плану</dd></div>
+            <div><dt>1</dt><dd>прожектор и один шанс</dd></div>
+          </dl>
+
+          <button id="btnStartTop" class="btn btn--start btn--start-top" type="button">
+            <span class="btn-start__label">Заступить на смену</span>
+            <span class="btn-start__meta">00:00 · двигатель запущен · прожектор выключен</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <p class="hero-footnote">
+            <span class="tip-led" aria-hidden="true"></span>
+            Никаких внешних файлов: графика рисуется Canvas, звук синтезируется Web Audio.
+          </p>
+        </div>
+
+        <div class="brief-card">
+          <header class="brief-head">
+            <div>
+              <p class="brief-kicker">ИНСТРУКТАЖ ПЕРЕД СМЕНОЙ</p>
+              <h2>Что нужно знать машинисту</h2>
+            </div>
+            <span class="brief-stamp" aria-hidden="true">ДОПУСК<br>ПОЛУЧЕН</span>
+          </header>
+
+          <ol class="brief-list">
+            <li>
+              <span class="brief-num">01</span>
+              <div>
+                <h3>План и время</h3>
+                <p>Смена идёт с 00:00 до 06:00. По графику придут шесть бортов, загрузить нужно минимум пять.
+                  Каждый самосвал ждёт в секторе около 28 секунд. Три полных ковша — один рейс.</p>
+              </div>
+            </li>
+            <li>
+              <span class="brief-num">02</span>
+              <div>
+                <h3>Ковш и перегрев</h3>
+                <p><span class="only-desktop">Мышь ведёт стрелу. <kbd>ПРОБЕЛ</kbd> — зачерпнуть в забое или высыпать в кузов.</span><span class="only-touch">Палец ведёт стрелу по стеклу. Кнопка <kbd>КОВШ</kbd> на пульте — зачерпнуть в забое или высыпать в кузов.</span>
+                  Работа греет двигатель: после 112 °C начинается перегрев. Дайте машине остыть на холостых или заглушите её.</p>
+              </div>
+            </li>
+            <li>
+              <span class="brief-num">03</span>
+              <div>
+                <h3>Свет и батарея</h3>
+                <p><span class="only-desktop"><kbd>ЛКМ</kbd> или <kbd>F</kbd> — прожектор.</span><span class="only-touch">Кнопка <kbd>ПРОЖЕКТОР</kbd> на пульте.</span> Он быстро сажает аккумулятор.
+                  Заряд идёт только при работающем двигателе и выключенном свете.</p>
+              </div>
+            </li>
+            <li class="brief-list__threat">
+              <span class="brief-num">04</span>
+              <div>
+                <h3>Если в тумане что-то есть</h3>
+                <p>Скрежет в рации — оно уже рядом. Удержите луч на силуэте 2–3 секунды, и оно отступит.
+                  Или уйдите в тишину: <span class="only-desktop"><kbd>E</kbd> — заглушить двигатель, <kbd>F</kbd> — погасить свет.</span><span class="only-touch">выключите <kbd>ДВИГАТЕЛЬ</kbd> и <kbd>ПРОЖЕКТОР</kbd> на пульте.</span>
+                  Без двигателя кабина быстро выстывает. Если оно подойдёт вплотную при свете или работающем двигателе — смена окончена.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="brief-keys only-desktop" aria-label="Основные клавиши">
+            <span><kbd>E</kbd> двигатель</span>
+            <span><kbd>F</kbd> / <kbd>ЛКМ</kbd> прожектор</span>
+            <span><kbd>ПРОБЕЛ</kbd> ковш</span>
+            <span><kbd>ESC</kbd> пауза</span>
+          </div>
+
+          <div class="brief-keys only-touch" aria-label="Кнопки на экране">
+            <span><kbd>КОВШ</kbd> зачерпнуть и высыпать</span>
+            <span><kbd>ПРОЖЕКТОР</kbd> луч</span>
+            <span><kbd>ДВИГАТЕЛЬ</kbd> тишина</span>
+            <span><kbd>ПАУЗА</kbd> вверху стекла</span>
+          </div>
+
+          <div class="start-actions">
+            <button id="btnStart" class="btn btn--start" type="button">
+              <span class="btn-start__label">Заступить на смену</span>
+              <span class="btn-start__meta">00:00 · двигатель запущен · прожектор выключен</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <p class="start-note">Звук и гул двигателя включатся сразу после нажатия. Наушники сделают туман гуще.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= ПАУЗА ======================= -->
+    <section id="screenPause" class="screen screen--modal" aria-labelledby="pauseTitle" hidden>
+      <div class="modal-card">
+        <header class="modal-top">
+          <span>ПУЛЬТ 04 · СЕКТОР ПОГРУЗКИ 4</span>
+          <span>СМЕНА 00:00—06:00</span>
+        </header>
+        <p class="eyebrow"><span class="eyebrow-line"></span> ПАУЗА</p>
+        <h2 id="pauseTitle">Смена приостановлена</h2>
+        <p class="modal-lead">Время и двигатель замерли. Туман ждёт. Вернитесь за пульт, когда будете готовы.</p>
+
+        <div class="pause-grid">
+          <div><span class="pause-keys"><kbd class="only-desktop">E</kbd><kbd class="only-touch">ДВИГАТЕЛЬ</kbd></span><span>Двигатель вкл/выкл. Без него кабина остывает, заряд не идёт.</span></div>
+          <div><span class="pause-keys"><span class="only-desktop"><kbd>F</kbd><i>/</i><kbd>ЛКМ</kbd></span><kbd class="only-touch">ПРОЖЕКТОР</kbd></span><span>Прожектор. Сажает батарею, притягивает объект, отпугивает его при точном луче.</span></div>
+          <div><span class="pause-keys"><kbd class="only-desktop">ПРОБЕЛ</kbd><kbd class="only-touch">КОВШ</kbd></span><span>Зачерпнуть в забое или высыпать в кузов. Греет двигатель и создаёт шум.</span></div>
+          <div><span class="pause-keys"><kbd class="only-desktop">ESC</kbd><kbd class="only-touch">ПАУЗА</kbd></span><span>Остановить смену или вернуться к работе.</span></div>
+        </div>
+
+        <div id="pauseSummary" class="pause-summary"></div>
+
+        <div class="modal-actions">
+          <button id="btnResume" class="btn btn--amber" type="button">Продолжить смену <kbd class="only-desktop">ESC</kbd></button>
+          <button id="btnRestartPause" class="btn btn--ghost" type="button">Начать заново</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= ФИНАЛ ======================= -->
+    <section id="screenEnd" class="screen screen--end" aria-labelledby="endTitle" hidden>
+      <div class="end-shell">
+        <div class="end-hero">
+          <p class="eyebrow"><span class="eyebrow-line"></span> <span id="endEyebrow">СМЕНА ЗАВЕРШЕНА</span></p>
+          <div id="endStamp" class="end-stamp" aria-hidden="true">СДАНО</div>
+          <h2 id="endTitle">Рассвет над разрезом</h2>
+          <p id="endReason" class="end-reason"></p>
+          <p id="endTip" class="end-tip"></p>
+        </div>
+
+        <div class="end-card">
+          <header class="end-card__head">
+            <span>ИТОГИ СМЕНЫ</span>
+            <span id="endClock">06:00</span>
+          </header>
+          <dl id="endStats" class="stats-grid"></dl>
+          <div class="modal-actions">
+            <button id="btnAgain" class="btn btn--amber" type="button">Ещё одна смена</button>
+            <button id="btnToMenu" class="btn btn--ghost" type="button">К инструктажу</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
