@@ -1,8 +1,8 @@
 /* ============================================================
    CodeQuarry Club — script.js
-   Чистый ES6+, без фреймворков и внешних зависимостей.
-   Разделы: хранилище → данные и обложки → canvas-hero → шапка →
-            каталог → плеер и демо-игра → формы и заявки → модалки.
+   Чистый ES6+, без сборщиков; единственная внешняя зависимость — Supabase JS (CDN).
+   Разделы: хранилище → данные и обложки → Supabase → canvas-hero → шапка →
+            каталог → плеер и демо-игра → формы и заявки → панель администратора.
    ============================================================ */
 (() => {
   'use strict';
@@ -39,10 +39,9 @@
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Хранилище: localStorage с безопасным откатом в память (для песочниц и приватного режима) */
+  /* Хранилище: localStorage с безопасным откатом в память.
+     Здесь лежит только рекорд встроенной демо-игры; игры и заявки хранятся в Supabase. */
   const KEYS = {
-    games: 'cq_games_v1',
-    inbox: 'cq_inbox_v1',
     best: 'cq_best_v1'
   };
   const memoryStore = new Map();
@@ -110,228 +109,241 @@
   const GENRES = ['3D / WebGL', 'Хоррор', 'Симуляторы', 'Аркады'];
 
   const COVERS = [
-    { key: 'deep', name: 'Глубина', accent: '#f59e0b' },
-    { key: 'horror', name: 'Уступ', accent: '#10b981' },
-    { key: 'conveyor', name: 'Конвейер', accent: '#06b6d4' },
-    { key: 'spark', name: 'Искра', accent: '#67e8f9' },
-    { key: 'quartz', name: 'Кристалл', accent: '#22d3ee' },
-    { key: 'hammer', name: 'Молот', accent: '#fbbf24' }
+    { key: 'excavator', name: 'Экскаватор', accent: '#fbbf24' }
   ];
 
-  /* Каждая обложка — авторский геометрический SVG. u — уникальный префикс id градиентов. */
+  /* Обложка игры — авторский геометрический SVG. u — уникальный префикс id градиентов. */
   const ART = {
-    deep: (u) => `
+    excavator: (u) => `
 <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="${u}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241706"/><stop offset=".5" stop-color="#0f1217"/><stop offset="1" stop-color="#090b0f"/></linearGradient>
-    <radialGradient id="${u}gl" cx=".5" cy=".66" r=".55"><stop offset="0" stop-color="#fbbf24" stop-opacity=".55"/><stop offset=".5" stop-color="#f59e0b" stop-opacity=".14"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${u}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a1e"/><stop offset=".55" stop-color="#081013"/><stop offset="1" stop-color="#050809"/></linearGradient>
+    <linearGradient id="${u}beam" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7" stop-opacity=".42"/><stop offset=".6" stop-color="#fbbf24" stop-opacity=".12"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${u}fog" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#34d399" stop-opacity=".2"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${u}glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fbbf24" stop-opacity=".7"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="320" height="200" fill="url(#${u}bg)"/>
-  <rect width="320" height="200" fill="url(#${u}gl)"/>
-  <g fill="none" stroke="#f59e0b" stroke-linejoin="miter">
-    <path d="M8 40H62L96 72H224L258 40H312" stroke-opacity=".3" stroke-width="2"/>
-    <path d="M26 68H73L103 96H217L247 68H294" stroke-opacity=".45" stroke-width="2"/>
-    <path d="M48 96H86L111 118H209L234 96H272" stroke-opacity=".62" stroke-width="2"/>
-    <path d="M74 122H100L119 140H201L220 122H246" stroke-opacity=".8" stroke-width="2.2"/>
-    <path d="M102 146H123L136 158H184L197 146H218" stroke-opacity=".95" stroke-width="2.4"/>
+  <circle cx="262" cy="38" r="20" fill="#e2e8f0" opacity=".06"/>
+  <circle cx="262" cy="38" r="9" fill="#e2e8f0" opacity=".5"/>
+  <g fill="#e2e8f0" opacity=".55"><circle cx="36" cy="26" r="1.2"/><circle cx="84" cy="44" r="1"/><circle cx="130" cy="22" r="1.3"/><circle cx="196" cy="34" r="1"/><circle cx="308" cy="66" r="1.1"/><circle cx="60" cy="66" r=".9"/><circle cx="224" cy="18" r="1"/></g>
+  <path d="M0 120 38 106 82 114 122 98 168 110 214 100 262 112 300 104 320 110V200H0Z" fill="#0a1417"/>
+  <g fill="none" stroke="#173138" stroke-width="2" stroke-linejoin="miter">
+    <path d="M0 152H64V140H118V152H198V142H258V154H320"/>
+    <path d="M0 174H48V164H156V176H228V166H320"/>
   </g>
-  <path d="M160 165 174 178 160 191 146 178Z" fill="#67e8f9"/>
-  <path d="M160 165 174 178 160 173Z" fill="#e0fbff" opacity=".9"/>
-  <g fill="#fbbf24" opacity=".7">
-    <circle cx="52" cy="28" r="1.6"/><circle cx="272" cy="24" r="1.3"/><circle cx="240" cy="170" r="1.4"/><circle cx="84" cy="168" r="1.2"/>
+  <rect x="0" y="118" width="320" height="82" fill="url(#${u}fog)"/>
+  <g fill="#d1fae5" opacity=".08"><ellipse cx="90" cy="150" rx="86" ry="7"/><ellipse cx="236" cy="162" rx="70" ry="6"/></g>
+  <path d="M214 140 74 196 150 200Z" fill="url(#${u}beam)"/>
+  <g>
+    <circle cx="226" cy="128" r="14" fill="url(#${u}glow)"/>
+    <rect x="196" y="164" width="70" height="11" rx="5" fill="#0d181b" stroke="#1f3c43" stroke-width="1.5"/>
+    <circle cx="208" cy="175" r="4" fill="#0a1214" stroke="#1f3c43"/><circle cx="254" cy="175" r="4" fill="#0a1214" stroke="#1f3c43"/>
+    <rect x="206" y="138" width="46" height="28" rx="4" fill="#12262b" stroke="#2a5158" stroke-width="1.6"/>
+    <rect x="212" y="144" width="17" height="10" rx="2" fill="#0a1518" stroke="#2f5c64" stroke-width="1.2"/>
+    <path d="M214 140 180 112 158 148" fill="none" stroke="#2c555d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 146l17-7 5 11-13 9z" fill="#1b363d" stroke="#33666f" stroke-width="1.5" stroke-linejoin="round"/>
+    <rect x="223" y="132" width="7" height="6" rx="1.5" fill="#fbbf24"/>
   </g>
+  <circle cx="70" cy="162" r="2.2" fill="#fbbf24" opacity=".8"/>
+  <g fill="#f8fafc" opacity=".6"><circle cx="112" cy="128" r="1"/><circle cx="160" cy="118" r="1.1"/><circle cx="288" cy="140" r="1"/><circle cx="48" cy="140" r=".9"/><circle cx="176" cy="76" r="1"/><circle cx="140" cy="60" r=".9"/><circle cx="298" cy="108" r="1.1"/></g>
 </svg>`,
 
-    horror: (u) => `
+    joe: (u) => `
 <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="${u}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a1c"/><stop offset=".55" stop-color="#070d0f"/><stop offset="1" stop-color="#040708"/></linearGradient>
-    <linearGradient id="${u}cone" x1="1" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity=".5"/><stop offset=".55" stop-color="#fbbf24" stop-opacity=".14"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></linearGradient>
-    <radialGradient id="${u}mist" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#10b981" stop-opacity=".18"/><stop offset="1" stop-color="#10b981" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${u}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12224a"/><stop offset=".55" stop-color="#0b1428"/><stop offset="1" stop-color="#070b14"/></linearGradient>
+    <radialGradient id="${u}moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e0f2fe" stop-opacity=".5"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${u}star" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fde68a" stop-opacity=".8"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="320" height="200" fill="url(#${u}bg)"/>
-  <path d="M86 200 100 122 138 100 172 104 200 128 214 200Z" fill="#0a1416"/>
-  <path d="M0 200V42L36 58 60 98 76 200Z" fill="#0d181b"/>
-  <path d="M0 42 36 58 28 200 0 200Z" fill="#122226" opacity=".9"/>
-  <path d="M320 200V74L286 84 262 124 250 200Z" fill="#0d181b"/>
-  <path d="M320 74 286 84 286 200 320 200Z" fill="#122226" opacity=".9"/>
-  <path d="M262 108 92 200 240 200Z" fill="url(#${u}cone)"/>
-  <rect x="0" y="120" width="320" height="80" fill="url(#${u}mist)"/>
-  <circle cx="171" cy="150" r="11" fill="#fbbf24" opacity=".16"/>
-  <g fill="#fde68a"><circle cx="166" cy="150" r="2.2"/><circle cx="176" cy="150" r="2.2"/></g>
-  <g stroke="#1c3438" stroke-width="1.4" stroke-linecap="round" opacity=".8">
-    <path d="M28 166H82"/><path d="M238 170H296"/><path d="M44 184H120"/>
+  <circle cx="258" cy="44" r="46" fill="url(#${u}moon)"/>
+  <circle cx="258" cy="44" r="16" fill="#e2e8f0" opacity=".85"/>
+  <path d="M0 172Q60 138 122 168T250 160T320 170V200H0Z" fill="#16294f"/>
+  <path d="M0 188Q80 164 170 186T320 186V200H0Z" fill="#1e3a6b"/>
+  <ellipse cx="244" cy="108" rx="36" ry="9" fill="#16294f"/>
+  <circle cx="244" cy="58" r="26" fill="url(#${u}star)"/>
+  <path d="M244 62l9 14h-18z" fill="#10b981"/>
+  <path d="M244 72l14 20h-28z" fill="#0ea472"/>
+  <path d="M244 88l20 26h-40z" fill="#0c8f63"/>
+  <rect x="240" y="114" width="8" height="10" fill="#7c4a1e"/>
+  <path d="M244 38l3.2 6.4 7 1-5.1 4.9 1.2 6.9-6.3-3.3-6.3 3.3 1.2-6.9-5.1-4.9 7-1z" fill="#fde047"/>
+  <g fill="#fde68a"><circle cx="236" cy="80" r="2"/><circle cx="252" cy="98" r="2.2"/><circle cx="232" cy="104" r="1.8"/><circle cx="256" cy="84" r="1.6"/></g>
+  <g>
+    <rect x="26" y="134" width="86" height="10" rx="4" fill="#60a5fa"/><rect x="26" y="134" width="86" height="4" rx="2" fill="#dbeafe"/>
+    <rect x="128" y="104" width="70" height="10" rx="4" fill="#60a5fa"/><rect x="128" y="104" width="70" height="4" rx="2" fill="#dbeafe"/>
+    <rect x="180" y="150" width="76" height="10" rx="4" fill="#60a5fa"/><rect x="180" y="150" width="76" height="4" rx="2" fill="#dbeafe"/>
   </g>
+  <g>
+    <circle cx="70" cy="100" r="10" fill="#fcd9b6"/>
+    <path d="M60 98a10 10 0 0 1 20 0z" fill="#ef4444"/><circle cx="70" cy="86" r="3.2" fill="#fff"/>
+    <rect x="60" y="110" width="20" height="20" rx="5" fill="#ef4444"/>
+    <rect x="63" y="130" width="6" height="8" rx="2" fill="#1e293b"/><rect x="71" y="130" width="6" height="8" rx="2" fill="#1e293b"/>
+    <circle cx="65.5" cy="104" r="1.4" fill="#1e293b"/><circle cx="74.5" cy="104" r="1.4" fill="#1e293b"/>
+  </g>
+  <g fill="#f8fafc" opacity=".8"><circle cx="30" cy="34" r="1.6"/><circle cx="94" cy="58" r="1.2"/><circle cx="146" cy="30" r="1.5"/><circle cx="186" cy="70" r="1.1"/><circle cx="112" cy="86" r="1"/><circle cx="296" cy="112" r="1.3"/><circle cx="40" cy="84" r="1.1"/><circle cx="206" cy="24" r="1.2"/><circle cx="70" cy="158" r="1"/><circle cx="304" cy="152" r="1.1"/><circle cx="160" cy="128" r=".9"/></g>
 </svg>`,
 
-    conveyor: (u) => `
+    clean: (u) => `
 <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="${u}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1a22"/><stop offset=".55" stop-color="#0c1116"/><stop offset="1" stop-color="#080b0e"/></linearGradient>
-    <linearGradient id="${u}ore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient>
-    <linearGradient id="${u}belt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#243140"/><stop offset="1" stop-color="#131b24"/></linearGradient>
+    <linearGradient id="${u}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2145"/><stop offset=".55" stop-color="#081428"/><stop offset="1" stop-color="#050b16"/></linearGradient>
+    <linearGradient id="${u}snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#9cc0ee"/></linearGradient>
+    <linearGradient id="${u}blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <radialGradient id="${u}glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fbbf24" stop-opacity=".45"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="320" height="200" fill="url(#${u}bg)"/>
-  <g opacity=".45" stroke="#1d2c3a" stroke-width="1">
-    <path d="M0 34H320M0 66H320M0 98H320M0 130H320M0 162H320"/>
+  <path d="M0 118Q50 88 110 112T230 104T320 118V200H0Z" fill="#122c55"/>
+  <path d="M0 150Q70 128 150 148T320 142V200H0Z" fill="url(#${u}snow)" opacity=".92"/>
+  <path d="M0 178Q90 160 200 172T320 168V200H0Z" fill="#0a1a33" opacity=".85"/>
+  <g><circle cx="52" cy="62" r="12" fill="url(#${u}glow)"/><circle cx="52" cy="62" r="7" fill="#fbbf24" stroke="#fde68a" stroke-width="2"/><circle cx="52" cy="62" r="2.4" fill="#b45309"/></g>
+  <g><circle cx="84" cy="40" r="9" fill="url(#${u}glow)"/><circle cx="84" cy="40" r="5" fill="#fbbf24" stroke="#fde68a" stroke-width="1.6"/><circle cx="84" cy="40" r="1.8" fill="#b45309"/></g>
+  <g><circle cx="112" cy="66" r="8" fill="url(#${u}glow)"/><circle cx="112" cy="66" r="4.6" fill="#fbbf24" stroke="#fde68a" stroke-width="1.6"/><circle cx="112" cy="66" r="1.6" fill="#b45309"/></g>
+  <g>
+    <rect x="150" y="118" width="58" height="30" rx="7" fill="#f59e0b"/>
+    <rect x="150" y="118" width="58" height="12" rx="6" fill="#fbbf24"/>
+    <rect x="168" y="100" width="30" height="22" rx="5" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+    <rect x="173" y="105" width="12" height="9" rx="2" fill="#67e8f9"/>
+    <rect x="192" y="106" width="8" height="4" rx="2" fill="#fbbf24"/>
+    <path d="M150 112 120 132 126 150 150 144Z" fill="url(#${u}blade)"/>
+    <circle cx="166" cy="150" r="10" fill="#0b1420" stroke="#f59e0b" stroke-width="2.5"/><circle cx="208" cy="150" r="10" fill="#0b1420" stroke="#f59e0b" stroke-width="2.5"/>
+    <circle cx="166" cy="150" r="3" fill="#fbbf24"/><circle cx="208" cy="150" r="3" fill="#fbbf24"/>
   </g>
-  <path d="M232 22h58l-8 30h-42z" fill="#1a2530" stroke="#06b6d4" stroke-opacity=".55" stroke-width="1.5"/>
-  <path d="M244 52h34l-4 16h-26z" fill="#131c25" stroke="#f59e0b" stroke-opacity=".5" stroke-width="1.5"/>
-  <g transform="rotate(-13 160 130)">
-    <rect x="-40" y="118" width="400" height="30" rx="7" fill="url(#${u}belt)" stroke="#33465a" stroke-width="1.5"/>
-    <g stroke="#3c5268" stroke-width="2.4" opacity=".8">
-      <path d="M-20 121V145M14 121V145M48 121V145M82 121V145M116 121V145M150 121V145M184 121V145M218 121V145M252 121V145M286 121V145M320 121V145M354 121V145"/>
-    </g>
-    <g fill="#0c1218" stroke="#3c5268" stroke-width="1.6">
-      <circle cx="4" cy="148" r="5"/><circle cx="64" cy="148" r="5"/><circle cx="124" cy="148" r="5"/><circle cx="184" cy="148" r="5"/><circle cx="244" cy="148" r="5"/><circle cx="304" cy="148" r="5"/>
-    </g>
-    <g fill="url(#${u}ore)" stroke="#7c3f06" stroke-width="1">
-      <path d="M22 118l8-12h16l8 12-6 13H28z"/>
-      <path d="M118 118l7-10h14l7 10-5 13h-16z"/>
-      <path d="M206 118l9-13h16l9 13-7 13h-20z"/>
-      <path d="M290 118l7-11h15l7 11-5 13h-17z"/>
-    </g>
-    <g fill="#fff" opacity=".28">
-      <path d="M30 106h8l-3 8-7-3z"/><path d="M125 108h7l-3 7-6-2z"/><path d="M215 105h9l-3 8-8-3z"/><path d="M297 107h7l-3 7-6-2z"/>
-    </g>
-  </g>
-  <g fill="#06b6d4" opacity=".7"><circle cx="30" cy="30" r="1.6"/><circle cx="70" cy="54" r="1.2"/><circle cx="300" cy="150" r="1.5"/></g>
+  <g fill="#f8fbff" opacity=".85"><circle cx="108" cy="124" r="3"/><circle cx="96" cy="136" r="2.2"/><circle cx="118" cy="114" r="1.8"/><circle cx="86" cy="150" r="2.6"/><circle cx="100" cy="156" r="1.6"/></g>
+  <g fill="#e2e8f0" opacity=".75"><circle cx="30" cy="26" r="1.4"/><circle cx="140" cy="22" r="1.2"/><circle cx="206" cy="44" r="1.5"/><circle cx="262" cy="28" r="1.1"/><circle cx="292" cy="70" r="1.4"/><circle cx="236" cy="84" r="1.1"/><circle cx="24" cy="96" r="1"/><circle cx="128" cy="92" r="1.1"/><circle cx="300" cy="122" r="1.2"/><circle cx="282" cy="186" r="1.3"/></g>
 </svg>`,
 
-    spark: (u) => `
+    tanks: (u) => `
 <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="${u}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15122e"/><stop offset=".6" stop-color="#0a0b16"/><stop offset="1" stop-color="#07080e"/></linearGradient>
-    <linearGradient id="${u}bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0fbff"/><stop offset=".45" stop-color="#67e8f9"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
-    <filter id="${u}blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="${u}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12201a"/><stop offset=".55" stop-color="#0b1310"/><stop offset="1" stop-color="#070a08"/></linearGradient>
+    <linearGradient id="${u}hull" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+    <radialGradient id="${u}boom" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fef3c7" stop-opacity=".9"/><stop offset=".45" stop-color="#fbbf24" stop-opacity=".45"/><stop offset="1" stop-color="#f97316" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="320" height="200" fill="url(#${u}bg)"/>
-  <circle cx="160" cy="170" r="80" fill="#06b6d4" opacity=".12"/>
-  <rect x="104" y="160" width="112" height="14" rx="7" fill="#1a2433" stroke="#06b6d4" stroke-opacity=".6" stroke-width="1.5"/>
-  <rect x="128" y="178" width="64" height="8" rx="4" fill="#131a26"/>
-  <path d="M176 22 140 98 162 98 132 160 196 82 170 82 196 22Z" fill="#22d3ee" opacity=".55" filter="url(#${u}blur)"/>
-  <path d="M176 22 140 98 162 98 132 160 196 82 170 82 196 22Z" fill="url(#${u}bolt)"/>
-  <g fill="#fbbf24"><circle cx="130" cy="164" r="3"/><circle cx="196" cy="70" r="2.2"/></g>
-  <g fill="#a78bfa" opacity=".85"><circle cx="60" cy="60" r="2"/><circle cx="262" cy="120" r="2.4"/><circle cx="86" cy="130" r="1.6"/><circle cx="242" cy="46" r="1.6"/><circle cx="276" cy="170" r="1.8"/></g>
-  <g fill="none" stroke="#8b5cf6" stroke-opacity=".45" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M40 156l10-10 8 6 12-14"/><path d="M240 160l12-8-6-10 12-8"/>
+  <g stroke="#1b2c22" stroke-width="1"><path d="M0 40H320M0 80H320M0 120H320M0 160H320M40 0V200M80 0V200M120 0V200M160 0V200M200 0V200M240 0V200M280 0V200"/></g>
+  <rect x="10" y="10" width="300" height="180" rx="6" fill="none" stroke="#22c55e" stroke-opacity=".25" stroke-dasharray="6 6"/>
+  <g transform="translate(238 56) rotate(28)" opacity=".9">
+    <rect x="-7" y="-24" width="14" height="48" rx="4" fill="#334155"/>
+    <rect x="-20" y="-20" width="8" height="40" rx="3" fill="#1e293b"/><rect x="12" y="-20" width="8" height="40" rx="3" fill="#1e293b"/>
+    <circle cx="0" cy="0" r="11" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="-3" y="-36" width="6" height="24" rx="2" fill="#64748b"/>
   </g>
-</svg>`,
-
-    quartz: (u) => `
-<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="${u}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141a33"/><stop offset=".55" stop-color="#0c0e1a"/><stop offset="1" stop-color="#07080d"/></linearGradient>
-    <radialGradient id="${u}glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#22d3ee" stop-opacity=".4"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="320" height="200" fill="url(#${u}bg)"/>
-  <ellipse cx="160" cy="108" rx="124" ry="92" fill="url(#${u}glow)"/>
-  <ellipse cx="160" cy="184" rx="64" ry="9" fill="#06b6d4" opacity=".22"/>
-  <g stroke="#ffffff" stroke-opacity=".22" stroke-width="1" stroke-linejoin="round">
-    <path d="M160 16 204 62 160 104Z" fill="#67e8f9"/>
-    <path d="M204 62 220 112 160 104Z" fill="#22d3ee"/>
-    <path d="M220 112 188 164 160 104Z" fill="#0e7490"/>
-    <path d="M188 164 160 186 160 104Z" fill="#155e75"/>
-    <path d="M160 186 132 164 160 104Z" fill="#1e3a8a"/>
-    <path d="M132 164 100 112 160 104Z" fill="#4c1d95"/>
-    <path d="M100 112 116 62 160 104Z" fill="#6d28d9"/>
-    <path d="M116 62 160 16 160 104Z" fill="#a78bfa"/>
+  <circle cx="196" cy="94" r="30" fill="url(#${u}boom)"/>
+  <path d="M196 72l7 14 15-4-8 13 10 11-16 1-3 16-9-13-15 5 6-15-11-11 16-2z" fill="#fde68a" opacity=".95"/>
+  <g transform="translate(104 128) rotate(-22)">
+    <rect x="-11" y="-32" width="22" height="64" rx="6" fill="url(#${u}hull)"/>
+    <rect x="-24" y="-30" width="10" height="60" rx="4" fill="#3b2a0c"/><rect x="14" y="-30" width="10" height="60" rx="4" fill="#3b2a0c"/>
+    <g fill="#1f1708"><rect x="-24" y="-24" width="10" height="3"/><rect x="-24" y="-12" width="10" height="3"/><rect x="-24" y="0" width="10" height="3"/><rect x="-24" y="12" width="10" height="3"/><rect x="-24" y="22" width="10" height="3"/><rect x="14" y="-24" width="10" height="3"/><rect x="14" y="-12" width="10" height="3"/><rect x="14" y="0" width="10" height="3"/><rect x="14" y="12" width="10" height="3"/><rect x="14" y="22" width="10" height="3"/></g>
+    <circle cx="0" cy="-2" r="13" fill="#fbbf24" stroke="#7c3f06" stroke-width="2"/>
+    <circle cx="0" cy="-2" r="5" fill="#7c3f06"/>
+    <rect x="-3.5" y="-38" width="7" height="26" rx="3" fill="#e2e8f0"/>
   </g>
-  <path d="M160 16V186" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.4"/>
-  <g fill="#a5f3fc" opacity=".8">
-    <path d="M56 70l6-10 6 10-6 10z"/><path d="M262 132l5-8 5 8-5 8z"/><path d="M76 148l4-7 4 7-4 7z"/>
-  </g>
-  <g fill="#c4b5fd" opacity=".7"><circle cx="248" cy="54" r="1.8"/><circle cx="40" cy="118" r="1.6"/><circle cx="282" cy="86" r="1.4"/></g>
-</svg>`,
-
-    hammer: (u) => `
-<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="${u}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1508"/><stop offset=".5" stop-color="#0f1115"/><stop offset="1" stop-color="#08090c"/></linearGradient>
-    <linearGradient id="${u}metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#64748b"/><stop offset=".5" stop-color="#cbd5e1"/><stop offset="1" stop-color="#475569"/></linearGradient>
-    <radialGradient id="${u}glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fbbf24" stop-opacity=".55"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="320" height="200" fill="url(#${u}bg)"/>
-  <circle cx="174" cy="164" r="78" fill="url(#${u}glow)"/>
-  <g transform="rotate(-10 160 80)">
-    <rect x="146" y="14" width="30" height="66" rx="7" fill="#232c38" stroke="#f59e0b" stroke-opacity=".65" stroke-width="1.6"/>
-    <rect x="132" y="26" width="58" height="10" rx="5" fill="#1a222c" stroke="#f59e0b" stroke-opacity=".45" stroke-width="1.4"/>
-    <rect x="150" y="80" width="22" height="56" rx="3" fill="url(#${u}metal)"/>
-    <path d="M150 136h22l-5 22h-12z" fill="#94a3b8"/>
-    <path d="M158 158h6l-3 10z" fill="#e2e8f0"/>
-  </g>
-  <g fill="none" stroke="#fbbf24" stroke-linecap="round">
-    <path d="M128 148Q114 166 128 184" stroke-opacity=".85" stroke-width="2.6"/>
-    <path d="M110 140Q88 166 110 192" stroke-opacity=".55" stroke-width="2.2"/>
-    <path d="M220 148Q234 166 220 184" stroke-opacity=".85" stroke-width="2.6"/>
-    <path d="M238 140Q260 166 238 192" stroke-opacity=".55" stroke-width="2.2"/>
-  </g>
-  <g fill="#f59e0b">
-    <path d="M70 120l10-4-2 11z"/><path d="M250 112l10 4-9 7z"/><path d="M84 172l9 5-10 6z"/><path d="M238 174l10-5-2 11z"/>
-  </g>
-  <line x1="24" y1="192" x2="296" y2="192" stroke="#2c3745" stroke-width="2"/>
+  <g fill="#fde68a"><circle cx="150" cy="106" r="3"/><circle cx="164" cy="100" r="2.4"/><circle cx="176" cy="96" r="2"/></g>
+  <g fill="#67e8f9"><circle cx="46" cy="44" r="2"/><circle cx="270" cy="160" r="2.2"/><circle cx="286" cy="140" r="1.6"/><circle cx="36" cy="168" r="1.8"/></g>
 </svg>`
   };
 
   const coverArt = (key, uid) => {
-    const fn = ART[key] || ART.deep;
+    const fn = ART[key] || ART.excavator;
     return fn('cq' + uid + '-');
   };
 
-  const coverMeta = (key) => COVERS.find((c) => c.key === key) || COVERS[0];
-
   const DEMO_GAMES = [
     {
-      id: 'deep-404', title: 'Глубина 404', genre: '3D / WebGL', cover: 'deep', accent: '#f59e0b', url: '',
-      desc: 'Спуск по уступам рудника: собирай рудные жилы, пока горит фонарь и хватает воздуха.'
+      id: 'smena-ekskavatora', title: 'Смена на карьерном экскаваторе', genre: 'Симуляторы', cover: 'excavator', accent: '#fbbf24',
+      url: 'games/smena-ekskavatora/index.html',
+      desc: 'Ночной survival-триллер в тумане разреза: веди стрелу мышью, черпай ковшом и закрой план погрузки до рассвета.'
     },
     {
-      id: 'tihiy-ustup', title: 'Тихий уступ', genre: 'Хоррор', cover: 'horror', accent: '#10b981', url: '',
-      desc: 'Ночная смена в затопленном карьере. Света хватит на семь минут — если не оглядываться.'
+      id: 'dzho-novyy-god-2027', title: 'Джо: Спасение Нового года 2027', genre: 'Аркады', cover: 'joe', accent: '#67e8f9',
+      url: 'games/dzho-novyy-god-2027/index.html',
+      desc: 'Зимний платформер: прыгай по движущимся платформам и конвейерам, обходи шипы и помоги Джо спасти праздник.'
     },
     {
-      id: 'conveyor-12', title: 'Конвейер 12', genre: 'Симуляторы', cover: 'conveyor', accent: '#06b6d4', url: '',
-      desc: 'Расставь подъёмники и дробилки так, чтобы руда не ждала самосвал.'
+      id: 'novogodnyaya-chistka', title: 'Новогодняя чистка', genre: 'Аркады', cover: 'clean', accent: '#60a5fa',
+      url: 'games/novogodnyaya-chistka/index.html',
+      desc: 'Снежная аркада: расчищай дворы, площадь и вокзал от завалов, собирай монеты и прокачай технику до новогоднего бульдозера.'
     },
     {
-      id: 'iskra', title: 'Искра', genre: 'Аркады', cover: 'spark', accent: '#67e8f9', url: '',
-      desc: 'Один клик — один разряд. Держи цепь, пока платформы меняют цвет.'
-    },
-    {
-      id: 'kvarcit', title: 'Кварцит', genre: '3D / WebGL', cover: 'quartz', accent: '#22d3ee', url: '',
-      desc: 'Кристаллический пазл: вращай гранёный монолит и собирай грани по цвету.'
-    },
-    {
-      id: 'otboynyy-molot', title: 'Отбойный молот', genre: 'Аркады', cover: 'hammer', accent: '#fbbf24', url: '',
-      desc: 'Разбивай породу в такт ударной волне и не задень газовый карман.'
+      id: 'tanki-plus', title: 'Танчики+', genre: 'Аркады', cover: 'tanks', accent: '#fbbf24',
+      url: 'games/tanki-plus/index.html',
+      desc: 'Волновая аркада про танки: отбивай волны врагов, между боями выбирай модификации и прокачивай машину.'
     }
   ];
 
-  /* ---------- Пользовательские игры из localStorage ---------- */
-  function loadCustomGames() {
-    const raw = storage.read(KEYS.games, []);
-    if (!Array.isArray(raw)) return [];
-    return raw
-      .filter((g) => g && typeof g === 'object' && typeof g.id === 'string' && typeof g.title === 'string')
-      .map((g) => ({
-        id: g.id,
-        title: String(g.title).slice(0, 60),
-        genre: GENRES.includes(g.genre) ? g.genre : GENRES[0],
-        desc: String(g.desc || '').slice(0, 180),
-        cover: ART[g.cover] ? g.cover : 'deep',
-        accent: typeof g.accent === 'string' ? g.accent : coverMeta(g.cover).accent,
-        url: typeof g.url === 'string' && isHttpUrl(g.url) ? g.url : '',
-        custom: true
-      }));
-  }
+  /* ============================================================
+     3.1. ОБЛАЧНЫЙ БЭКЕНД (SUPABASE)
+     Каталог игр хранится в таблице public.games, заявки — в public.submissions.
+     Ключ ниже — публикуемый (publishable, аналог anon public): он безопасен для браузера,
+     доступ к данным ограничен политиками RLS на стороне Supabase.
+     ============================================================ */
+  const SUPABASE_URL = 'https://ebpcdryhblpjrvykeyet.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Na5Ptb6HwrlAKOlMuA7kBw_ACSDPEIN';
 
-  let customGames = loadCustomGames();
+  const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
-  const allGames = () => [...customGames, ...DEMO_GAMES];
+  /* Игры из базы (таблица games). Встроенные демо-игры используются только как
+     аварийный запас: пока каталог грузится или если связь с Supabase недоступна.
+     После успешной загрузки показываем строго то, что лежит в таблице games. */
+  let serverGames = [];
+  let catalogSynced = false;
+  let catalogFallback = false;
+  let currentUser = null;
+
+  const allGames = () => ((catalogSynced && !catalogFallback) ? serverGames : DEMO_GAMES.concat(serverGames));
   const findGame = (id) => allGames().find((g) => g.id === id) || null;
 
-  function saveCustomGames() {
-    storage.write(KEYS.games, customGames);
+  const GENRE_STYLE = {
+    '3D / WebGL': { cover: 'excavator', accent: '#67e8f9' },
+    'Хоррор': { cover: 'excavator', accent: '#f87171' },
+    'Симуляторы': { cover: 'excavator', accent: '#fbbf24' },
+    'Аркады': { cover: 'excavator', accent: '#60a5fa' }
+  };
+
+  /* Строка таблицы games → объект игры, с которым работает интерфейс сайта. */
+  const fromDbGame = (row) => {
+    const style = GENRE_STYLE[row.genre] || { cover: 'excavator', accent: '#fbbf24' };
+    const url = row.iframe_url || '';
+    // Если запись соответствует одной из встроенных игр — сохраняем её родную обложку и акцент.
+    const demo = DEMO_GAMES.find((d) => d.url === url.replace(/^\.?\//, ''));
+    return {
+      id: row.id,
+      title: row.title,
+      genre: row.genre,
+      desc: row.description,
+      url: url,
+      coverUrl: row.cover_url || '',
+      cover: demo ? demo.cover : style.cover,
+      accent: demo ? demo.accent : style.accent,
+      source: 'db',
+      createdAt: row.created_at
+    };
+  };
+
+  /* Загружаем игры из Supabase при открытии страницы. Демо-игры видны сразу. */
+  async function loadServerGames() {
+    if (!sb) {
+      catalogSynced = true;
+      Catalog.refresh();
+      return;
+    }
+    try {
+      const { data, error } = await sb
+        .from('games')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      serverGames = (data || []).map(fromDbGame);
+      catalogFallback = false;
+    } catch (err) {
+      console.error('[Supabase] Не удалось загрузить игры:', err);
+      catalogFallback = true;
+      toast('Каталог не обновился', 'Показаны только встроенные игры. Проверь соединение и обнови страницу.', 'error', 6000);
+    }
+    catalogSynced = true;
+    Catalog.refresh();
   }
 
   /* ============================================================
@@ -1271,6 +1283,7 @@
     const ICON_COLLAPSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>';
 
     const hostOf = (url) => {
+      if (!isHttpUrl(url)) return '';
       try { return new URL(url).hostname.replace(/^www\./, ''); } catch (err) { return 'внешний источник'; }
     };
 
@@ -1314,8 +1327,11 @@
         }
         if (demoBox) demoBox.hidden = true;
         MinerDemo.stop();
-        elHint.textContent = 'Игра открыта во встроенном плеере · источник: ' + hostOf(game.url);
-        elOrigin.textContent = hostOf(game.url);
+        const host = hostOf(game.url);
+        elHint.textContent = host
+          ? 'Игра открыта во встроенном плеере · источник: ' + host
+          : 'Игра открыта во встроенном плеере · билд CodeQuarry Club';
+        elOrigin.textContent = host || 'CodeQuarry Club';
       } else {
         if (frame) {
           frame.hidden = true;
@@ -1367,7 +1383,7 @@
   })();
 
   /* ============================================================
-     9. КАТАЛОГ: ФИЛЬТРЫ, ПОИСК, КАРТОЧКИ, АДМИН-ДОБАВЛЕНИЕ
+     9. КАТАЛОГ: ФИЛЬТРЫ, ПОИСК, КАРТОЧКИ
      ============================================================ */
   const Catalog = (() => {
     const grid = $('#games-grid');
@@ -1377,14 +1393,9 @@
     const countEl = $('#catalog-count');
     const emptyEl = $('#catalog-empty');
     const resetBtn = $('#reset-filters-btn');
-    const adminBtn = $('#admin-add-btn');
     const randomBtn = $('#random-game-btn');
 
     const st = { filter: 'all', query: '' };
-
-    let removeConfirmId = null;
-    let removeTimer = 0;
-    let openerEl = null;
 
     function visibleGames() {
       const q = st.query.trim().toLowerCase();
@@ -1415,7 +1426,9 @@
       GENRES.forEach((g) => { counts[g] = 0; });
       games.forEach((g) => { counts[g.genre] = (counts[g.genre] || 0) + 1; });
 
-      const items = [{ key: 'all', label: 'Все' }].concat(GENRES.map((g) => ({ key: g, label: g })));
+      const items = [{ key: 'all', label: 'Все' }].concat(
+        GENRES.filter((g) => counts[g] > 0).map((g) => ({ key: g, label: g }))
+      );
       filtersBox.innerHTML = items.map((it) => {
         const on = st.filter === it.key;
         return '<button type="button" class="chip' + (on ? ' is-active' : '') + '" data-genre="' + esc(it.key) +
@@ -1425,27 +1438,30 @@
     }
 
     function cardHTML(g, index) {
-      const uid = g.id.replace(/[^a-z0-9]/gi, '').slice(0, 14) + index;
-      const art = coverArt(g.cover, uid);
-      const custom = !!g.custom;
+      const uid = String(g.id).replace(/[^a-z0-9]/gi, '').slice(0, 14) + index;
+      const art = g.coverUrl
+        ? '<img class="card-cover-img" src="' + esc(g.coverUrl) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+        : coverArt(g.cover, uid);
+      const canDelete = g.source === 'db' && !!currentUser;
       return (
         '<article class="game-card" data-id="' + esc(g.id) + '" data-genre="' + esc(g.genre) + '" style="--i:' + Math.min(index, 8) + '">' +
           '<div class="card-cover">' +
             art +
             '<span class="card-sheen" aria-hidden="true"></span>' +
             '<span class="card-tag">' + esc(g.genre) + '</span>' +
-            (custom
-              ? '<span class="card-custom-badge">моя</span>' +
-                '<button type="button" class="card-remove" data-remove="' + esc(g.id) + '" aria-label="Удалить игру «' + esc(g.title) + '» из каталога" title="Удалить из каталога">×</button>'
-              : '') +
           '</div>' +
           '<div class="card-body">' +
             '<h3 class="card-title">' + esc(g.title) + '</h3>' +
             '<p class="card-desc">' + esc(g.desc) + '</p>' +
             '<div class="card-foot">' +
-              '<span class="card-mode">' + (g.url ? 'внешний билд' : 'демо в плеере') + '</span>' +
-              '<button type="button" class="btn btn-play" data-play="' + esc(g.id) + '" aria-label="Играть в «' + esc(g.title) + '»">' +
-                '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Играть</button>' +
+              '<span class="card-mode">' + (g.url ? (isHttpUrl(g.url) ? 'внешний билд' : 'игра в плеере') : 'демо в плеере') + '</span>' +
+              '<span class="card-actions">' +
+                (canDelete
+                  ? '<button type="button" class="btn btn-danger btn-sm card-delete" data-delete-game="' + esc(g.id) + '" aria-label="Удалить игру «' + esc(g.title) + '» из каталога" title="Удалить игру из каталога">Удалить</button>'
+                  : '') +
+                '<button type="button" class="btn btn-play" data-play="' + esc(g.id) + '" aria-label="Играть в «' + esc(g.title) + '»">' +
+                  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Играть</button>' +
+              '</span>' +
             '</div>' +
           '</div>' +
         '</article>'
@@ -1480,56 +1496,42 @@
     function openGameById(id, trigger) {
       const game = findGame(id);
       if (!game) {
-        toast('Игра не найдена', 'Возможно, карточку удалили из каталога.', 'error');
+        toast('Игра не найдена', 'Обнови страницу — каталог изменился.', 'error');
         refresh();
         return;
       }
-      Player.open(game, trigger || openerEl || document.activeElement);
+      Player.open(game, trigger || document.activeElement);
     }
 
-    function removeCustomGame(id) {
-      const game = customGames.find((g) => g.id === id);
-      if (!game) return;
-      customGames = customGames.filter((g) => g.id !== id);
-      saveCustomGames();
-      refresh();
-      toast('Игра удалена', '«' + game.title + '» убрана из каталога.', 'success');
-    }
+    /* Удаление игры из облачной таблицы games (доступно только вошедшему админу). */
+    async function deleteGameById(id) {
+      const game = findGame(id);
+      if (!game || game.source !== 'db') return;
+      if (!currentUser) {
+        toast('Нужен вход администратора', 'Открой «+ Добавить игру» и войди, чтобы удалять игры.', 'error', 5200);
+        return;
+      }
+      if (!sb) return;
+      if (!window.confirm('Удалить игру «' + game.title + '» из каталога? Это действие нельзя отменить.')) return;
 
-    function resetRemoveButton() {
-      const b = grid ? grid.querySelector('.card-remove.is-confirming') : null;
-      if (b) {
-        b.classList.remove('is-confirming');
-        b.textContent = '×';
-        b.setAttribute('aria-label', 'Удалить игру из каталога');
-        b.setAttribute('title', 'Удалить из каталога');
+      try {
+        const { error } = await sb.from('games').delete().eq('id', id);
+        if (error) throw error;
+        serverGames = serverGames.filter((g) => g.id !== id);
+        refresh();
+        toast('Игра удалена', '«' + game.title + '» больше не показывается в каталоге.');
+      } catch (err) {
+        console.error('[Supabase] Не удалось удалить игру:', err);
+        toast('Не удалось удалить игру', 'Проверь права администратора и соединение с интернетом.', 'error', 6000);
       }
     }
 
     function onGridClick(e) {
-      const rm = e.target.closest('[data-remove]');
-      if (rm) {
+      const del = e.target.closest('[data-delete-game]');
+      if (del) {
+        e.preventDefault();
         e.stopPropagation();
-        const id = rm.dataset.remove;
-        if (removeConfirmId === id) {
-          window.clearTimeout(removeTimer);
-          removeConfirmId = null;
-          removeCustomGame(id);
-          return;
-        }
-        if (removeConfirmId) resetRemoveButton();
-        removeConfirmId = id;
-        rm.classList.add('is-confirming');
-        rm.textContent = 'Удалить?';
-        rm.setAttribute('aria-label', 'Нажми ещё раз, чтобы удалить игру');
-        rm.removeAttribute('title');
-        window.clearTimeout(removeTimer);
-        removeTimer = window.setTimeout(() => {
-          if (removeConfirmId === id) {
-            removeConfirmId = null;
-            resetRemoveButton();
-          }
-        }, 3200);
+        deleteGameById(del.dataset.deleteGame);
         return;
       }
 
@@ -1548,6 +1550,7 @@
       if (!grid) return;
 
       refresh();
+      loadServerGames();
 
       filtersBox.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip');
@@ -1587,8 +1590,6 @@
         card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
       }, { passive: true });
 
-      adminBtn.addEventListener('click', () => Admin.open(adminBtn));
-
       randomBtn.addEventListener('click', () => {
         const pool = visibleGames();
         const src = pool.length ? pool : allGames();
@@ -1604,7 +1605,7 @@
       });
     }
 
-    return { init, refresh, visibleGames, allGames, openGameById };
+    return { init, refresh, visibleGames, allGames, openGameById, deleteGameById };
   })();
 
   /* ============================================================
@@ -1674,177 +1675,8 @@
   }
 
   /* ============================================================
-     11. ВХОДЯЩИЕ ЗАЯВКИ
-     ============================================================ */
-  const Inbox = (() => {
-    const modal = $('#inbox-modal');
-    const listEl = $('#inbox-list');
-    const countEl = $('#inbox-count');
-    const summaryEl = $('#inbox-summary');
-    const exportBtn = $('#inbox-export');
-    const clearBtn = $('#inbox-clear');
-    const openBtn = $('#inbox-open-btn');
-
-    let items = [];
-    let clearArmed = false;
-    let clearTimer = 0;
-
-    function load() {
-      const raw = storage.read(KEYS.inbox, []);
-      items = Array.isArray(raw)
-        ? raw.filter((x) => x && typeof x === 'object' && typeof x.id === 'string')
-        : [];
-    }
-
-    function persist() {
-      storage.write(KEYS.inbox, items);
-    }
-
-    function safeUrl(url) {
-      return isHttpUrl(url) ? url : '#';
-    }
-
-    function updateBadge() {
-      if (countEl) countEl.textContent = String(items.length);
-      if (summaryEl) summaryEl.textContent = 'Всего заявок: ' + items.length;
-      if (exportBtn) exportBtn.disabled = items.length === 0;
-      if (clearBtn) {
-        clearBtn.disabled = items.length === 0;
-        if (items.length === 0) disarmClear();
-      }
-    }
-
-    function itemHTML(it, index) {
-      const date = formatDate(it.createdAt);
-      const delBtn = '<button type="button" class="inbox-item-del" data-inbox-del="' + esc(it.id) + '">Удалить</button>';
-      if (it.type === 'game') {
-        return (
-          '<article class="inbox-item" style="--i:' + Math.min(index, 8) + '">' +
-            '<div class="inbox-item-head">' +
-              '<span class="tag tag-amber">Игра</span>' +
-              '<span class="inbox-item-name">' + esc(it.nick || 'Без имени') + '</span>' +
-              '<span class="inbox-item-date">' + esc(date) + '</span>' +
-            '</div>' +
-            '<p class="inbox-item-field"><b>Название</b>' + esc(it.title || '—') + '</p>' +
-            '<p class="inbox-item-field"><b>Ссылка</b><a class="inbox-item-link" href="' + esc(safeUrl(it.link)) +
-              '" target="_blank" rel="noopener noreferrer">' + esc(it.link || '—') + '</a></p>' +
-            '<p class="inbox-item-field"><b>Описание</b>' + esc(it.desc || '—') + '</p>' +
-            '<div class="inbox-item-foot">' + delBtn + '</div>' +
-          '</article>'
-        );
-      }
-      return (
-        '<article class="inbox-item" style="--i:' + Math.min(index, 8) + '">' +
-          '<div class="inbox-item-head">' +
-            '<span class="tag">Совет</span>' +
-            '<span class="inbox-item-name">' + esc(it.nick || 'Без имени') + '</span>' +
-            '<span class="inbox-item-date">' + esc(date) + '</span>' +
-          '</div>' +
-          '<p class="inbox-item-field"><b>Категория</b>' + esc(it.category || '—') + '</p>' +
-          '<p class="inbox-item-field"><b>Сообщение</b>' + esc(it.message || '—') + '</p>' +
-          '<div class="inbox-item-foot">' + delBtn + '</div>' +
-        '</article>'
-      );
-    }
-
-    function render() {
-      if (!listEl) return;
-      updateBadge();
-      if (!items.length) {
-        listEl.innerHTML =
-          '<div class="inbox-empty">' +
-            '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>' +
-            '<strong>Пока пусто</strong>' +
-            '<span>Отправь первую заявку через форму — она появится здесь.</span>' +
-          '</div>';
-        return;
-      }
-      listEl.innerHTML = items.map((it, i) => itemHTML(it, i)).join('');
-    }
-
-    function add(entry) {
-      items.unshift(entry);
-      persist();
-      updateBadge();
-      if (modal && !modal.hidden) render();
-    }
-
-    function disarmClear() {
-      clearArmed = false;
-      window.clearTimeout(clearTimer);
-      if (clearBtn) {
-        clearBtn.classList.remove('is-confirming');
-        clearBtn.textContent = 'Очистить все';
-      }
-    }
-
-    function open() {
-      load();
-      render();
-      Modals.open(modal, openBtn);
-    }
-
-    function init() {
-      load();
-      updateBadge();
-
-      if (openBtn) openBtn.addEventListener('click', open);
-      if (!modal) return;
-
-      listEl.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-inbox-del]');
-        if (!btn) return;
-        const id = btn.dataset.inboxDel;
-        items = items.filter((it) => it.id !== id);
-        persist();
-        render();
-      });
-
-      exportBtn.addEventListener('click', () => {
-        if (!items.length) {
-          toast('Нечего экспортировать', 'Сначала отправь хотя бы одну заявку через форму.', 'error');
-          return;
-        }
-        try {
-          const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'codequarry-zayavki.json';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-          toast('Экспорт готов', 'Файл codequarry-zayavki.json · заявок: ' + items.length + '.');
-        } catch (err) {
-          toast('Экспорт не удался', 'Браузер заблокировал скачивание файла.', 'error');
-        }
-      });
-
-      clearBtn.addEventListener('click', () => {
-        if (!items.length) return;
-        if (!clearArmed) {
-          clearArmed = true;
-          clearBtn.classList.add('is-confirming');
-          clearBtn.textContent = 'Точно очистить?';
-          clearTimer = window.setTimeout(disarmClear, 4000);
-          return;
-        }
-        disarmClear();
-        items = [];
-        persist();
-        render();
-        toast('Заявки очищены', 'Список входящих заявок пуст.', 'success');
-      });
-
-      Modals.onClose('inbox-modal', disarmClear);
-    }
-
-    return { init, add, open };
-  })();
-
-  /* ============================================================
-     12. ФОРМЫ ОБРАТНОЙ СВЯЗИ (ВКЛАДКИ + ОТПРАВКА)
+     12. ФОРМЫ ОБРАТНОЙ СВЯЗИ (ВКЛАДКИ + ОТПРАВКА В SUPABASE)
+     Заявки сохраняются в таблицу public.submissions и видны админам.
      ============================================================ */
   const Feedback = (() => {
     function initTabs() {
@@ -1886,8 +1718,39 @@
       });
     }
 
-    function newId(prefix) {
-      return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    /* Отправка заявки в облачную таблицу public.submissions (Supabase).
+       Доступ на вставку открыт всем посетителям, чтение и удаление — только админам (RLS). */
+    async function submitEntry(form, entry) {
+      if (!sb) {
+        toast('Сервис недоступен', 'Не удалось подключиться к базе заявок. Попробуй позже или напиши на codequarryteams@gmail.com.', 'error', 6000);
+        return;
+      }
+      const btn = $('button[type="submit"]', form);
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+      }
+      try {
+        const { error } = await sb.from('submissions').insert({
+          type: entry.type,
+          author: entry.nick,
+          title_or_category: entry.category,
+          link: entry.link || null,
+          description: entry.message
+        });
+        if (error) throw error;
+        form.reset();
+        clearFormErrors(form);
+        toast('Заявка отправлена!', 'Спасибо, ' + entry.nick + '! Она уже у администрации CodeQuarry Club.');
+      } catch (err) {
+        console.error('[Supabase] Не удалось отправить заявку:', err);
+        toast('Не удалось отправить заявку', 'Попробуй ещё раз чуть позже или напиши на codequarryteams@gmail.com.', 'error', 6000);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+        }
+      }
     }
 
     function initGameForm() {
@@ -1909,21 +1772,13 @@
         e.preventDefault();
         if (!validate()) return;
         const entry = {
-          id: newId('req'),
           type: 'game',
-          createdAt: new Date().toISOString(),
           nick: nick.value.trim().slice(0, 40),
-          title: title.value.trim().slice(0, 60),
+          category: title.value.trim().slice(0, 100),
           link: link.value.trim().slice(0, 300),
-          desc: desc.value.trim().slice(0, 600)
+          message: desc.value.trim().slice(0, 600)
         };
-        Inbox.add(entry);
-        form.reset();
-        clearFormErrors(form);
-        toast(
-          'Заявка отправлена!',
-          '«' + entry.title + '» уже во «Входящих заявках» (сохранено в этом браузере). Спасибо, ' + entry.nick + '!'
-        );
+        submitEntry(form, entry);
       });
     }
 
@@ -1944,20 +1799,13 @@
         e.preventDefault();
         if (!validate()) return;
         const entry = {
-          id: newId('req'),
-          type: 'idea',
-          createdAt: new Date().toISOString(),
+          type: 'feedback',
           nick: nick.value.trim().slice(0, 40),
-          category: cat.value.slice(0, 60),
+          category: cat.value.slice(0, 80),
+          link: '',
           message: msg.value.trim().slice(0, 1000)
         };
-        Inbox.add(entry);
-        form.reset();
-        clearFormErrors(form);
-        toast(
-          'Спасибо, ' + entry.nick + '!',
-          'Совет «' + entry.category + '» сохранён во «Входящих заявках» (в этом браузере).'
-        );
+        submitEntry(form, entry);
       });
     }
 
@@ -1971,90 +1819,353 @@
   })();
 
   /* ============================================================
-     13. АДМИН: ДОБАВЛЕНИЕ ИГРЫ В КАТАЛОГ
+     12.1. ПАНЕЛЬ АДМИНИСТРАТОРА: ВХОД, ДОБАВЛЕНИЕ ИГР, ЗАЯВКИ
+     Авторизация — Supabase Auth (email + пароль). Аккаунты создаются
+     в дашборде Supabase → Authentication → Users.
      ============================================================ */
   const Admin = (() => {
-    const modal = $('#add-modal');
-    const form = $('#add-game-form');
-    const coverOptions = $('#cover-options');
-    const btnOpen = $('#admin-add-btn');
+    const modal = $('#admin-modal');
+    const openBtn = $('#admin-open-btn');
+    const loginView = $('#admin-login-view');
+    const panelView = $('#admin-panel-view');
+    const loginForm = $('#admin-login-form');
+    const emailInput = $('#admin-email');
+    const passInput = $('#admin-password');
+    const loginError = $('#admin-login-error');
+    const loginBtn = $('#admin-login-submit');
+    const logoutBtn = $('#admin-logout-btn');
+    const userEmail = $('#admin-user-email');
+    const tabsBox = $('#admin-tabs');
+    const tabGame = $('#admin-tab-game');
+    const tabInbox = $('#admin-tab-inbox');
+    const gameForm = $('#admin-game-panel');
+    const inboxPanel = $('#admin-inbox-panel');
+    const inboxList = $('#admin-submissions-list');
+    const inboxEmpty = $('#admin-inbox-empty');
+    const inboxCount = $('#admin-inbox-count');
+    const inboxRefresh = $('#admin-inbox-refresh');
 
-    let validate = null;
-    let opened = false;
+    const agTitle = $('#ag-title');
+    const agGenre = $('#ag-genre');
+    const agDesc = $('#ag-desc');
+    const agIframe = $('#ag-iframe');
+    const agCover = $('#ag-cover');
+    const saveBtn = $('#admin-save-game');
 
-    function buildCoverPicker() {
-      if (!coverOptions || coverOptions.children.length) return;
-      coverOptions.innerHTML = COVERS.map((c, i) => (
-        '<label class="cover-opt">' +
-          '<input type="radio" name="cover" value="' + c.key + '"' + (i === 0 ? ' checked' : '') + '>' +
-          '<span class="cover-thumb">' + coverArt(c.key, 'pick' + c.key) + '</span>' +
-          '<span class="cover-name">' + esc(c.name) + '</span>' +
-        '</label>'
-      )).join('');
+    let submissions = [];
+    let inboxLoading = false;
+    let activeTab = 'game';
+    let gameValidate = null;
+
+    /* ---------- Экраны входа и кабинета ---------- */
+    function showLoginView() {
+      if (loginView) loginView.hidden = false;
+      if (panelView) panelView.hidden = true;
+    }
+
+    function showPanelView() {
+      if (loginView) loginView.hidden = true;
+      if (panelView) panelView.hidden = false;
+      if (userEmail) userEmail.textContent = (currentUser && currentUser.email) ? currentUser.email : 'администратор';
+      selectTab(activeTab);
+      if (modal && !modal.hidden) loadSubmissions();
+    }
+
+    function hideLoginError() {
+      if (loginError) {
+        loginError.hidden = true;
+        loginError.textContent = '';
+      }
+    }
+
+    function applySession(session) {
+      currentUser = (session && session.user) ? session.user : null;
+      if (currentUser) {
+        showPanelView();
+      } else {
+        submissions = [];
+        inboxLoading = false;
+        renderSubmissions();
+        showLoginView();
+      }
+      // Кнопки «Удалить» на карточках каталога видны только администратору
+      Catalog.refresh();
+    }
+
+    function openModal() {
+      if (!modal) return;
+      if (!sb) {
+        toast('Supabase не загрузился', 'Проверь интернет-соединение и обнови страницу.', 'error', 6000);
+        return;
+      }
+      hideLoginError();
+      if (currentUser) showPanelView();
+      else showLoginView();
+      Modals.open(modal, openBtn || document.activeElement);
+    }
+
+    /* ---------- Вход и выход ---------- */
+    async function handleLogin(e) {
+      e.preventDefault();
+      hideLoginError();
+      setFieldError(emailInput, '');
+      setFieldError(passInput, '');
+
+      let bad = false;
+      const email = emailInput.value.trim();
+      const password = passInput.value;
+      if (!/^\S+@\S+\.\S+$/.test(email)) {
+        setFieldError(emailInput, 'Укажи email администратора.');
+        bad = true;
+      }
+      if (!password) {
+        setFieldError(passInput, 'Введи пароль.');
+        bad = true;
+      }
+      if (bad) return;
+      if (!sb) {
+        toast('Supabase не загрузился', 'Проверь интернет-соединение и обнови страницу.', 'error', 6000);
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.setAttribute('aria-busy', 'true');
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
+        if (error) throw error;
+        loginForm.reset();
+        clearFormErrors(loginForm);
+        applySession(data.session);
+        toast('Вход выполнен', 'Добро пожаловать, ' + (email || 'администратор') + '!');
+      } catch (err) {
+        console.error('[Supabase] Ошибка входа:', err);
+        const raw = String((err && err.message) || '');
+        let text = 'Не удалось войти. Проверь email и пароль.';
+        if (/invalid login credentials/i.test(raw)) text = 'Неверный email или пароль.';
+        else if (/email not confirmed/i.test(raw)) text = 'Email не подтверждён. Отключи Confirm email в Supabase → Authentication → Providers → Email.';
+        else if (/failed to fetch|network/i.test(raw)) text = 'Нет связи с Supabase. Проверь интернет-соединение.';
+        if (loginError) {
+          loginError.textContent = text;
+          loginError.hidden = false;
+        }
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.removeAttribute('aria-busy');
+      }
+    }
+
+    async function handleLogout() {
+      // Сначала сразу возвращаем интерфейс в состояние «не авторизован»,
+      // затем очищаем локальную сессию Supabase (без ожидания ответа сервера).
+      applySession(null);
+      toast('Вы вышли', 'Сессия администратора завершена.');
+      if (sb) {
+        try {
+          await sb.auth.signOut({ scope: 'local' });
+        } catch (err) {
+          console.error('[Supabase] Ошибка выхода:', err);
+        }
+      }
+    }
+
+    /* ---------- Вкладки кабинета ---------- */
+    function selectTab(name) {
+      activeTab = name === 'inbox' ? 'inbox' : 'game';
+      if (tabsBox) tabsBox.dataset.active = activeTab;
+      [[tabGame, 'game'], [tabInbox, 'inbox']].forEach(([tab, key]) => {
+        if (!tab) return;
+        const on = key === activeTab;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+      });
+      if (gameForm) gameForm.hidden = activeTab !== 'game';
+      if (inboxPanel) inboxPanel.hidden = activeTab !== 'inbox';
+      if (activeTab === 'inbox' && currentUser) loadSubmissions();
+    }
+
+    /* ---------- Входящие заявки ---------- */
+    async function loadSubmissions() {
+      if (!sb || !currentUser || inboxLoading) return;
+      inboxLoading = true;
+      renderSubmissions();
+      try {
+        const { data, error } = await sb
+          .from('submissions')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        submissions = Array.isArray(data) ? data : [];
+      } catch (err) {
+        console.error('[Supabase] Не удалось загрузить заявки:', err);
+        toast('Не удалось загрузить заявки', 'Проверь права администратора и соединение с Supabase.', 'error', 6000);
+      }
+      inboxLoading = false;
+      renderSubmissions();
+    }
+
+    function submissionHTML(s) {
+      const isGame = s.type === 'game';
+      const rawLink = String(s.link || '').trim();
+      let linkHTML = '';
+      if (rawLink) {
+        linkHTML = isHttpUrl(rawLink)
+          ? '<a class="submission-link" href="' + esc(rawLink) + '" target="_blank" rel="noopener noreferrer">' + esc(rawLink) + '</a>'
+          : '<span class="submission-link">' + esc(rawLink) + '</span>';
+      }
+      return (
+        '<article class="submission-card" data-submission-id="' + esc(s.id) + '">' +
+          '<header class="submission-head">' +
+            '<span class="tag ' + (isGame ? 'tag-cyan' : 'tag-amber') + '">' + (isGame ? 'Игра' : 'Совет') + '</span>' +
+            '<h4 class="submission-title">' + esc(s.title_or_category || 'Без названия') + '</h4>' +
+            '<time class="submission-date" datetime="' + esc(s.created_at || '') + '">' + esc(formatDate(s.created_at)) + '</time>' +
+          '</header>' +
+          '<p class="submission-meta">От: <strong>' + esc(s.author || '—') + '</strong>' + (linkHTML ? ' · ' + linkHTML : '') + '</p>' +
+          '<p class="submission-text">' + esc(s.description || '') + '</p>' +
+          '<div class="submission-actions">' +
+            '<button type="button" class="btn btn-danger btn-sm" data-delete-submission="' + esc(s.id) + '">Удалить заявку</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderSubmissions() {
+      if (inboxCount) inboxCount.textContent = String(submissions.length);
+      if (!inboxList) return;
+      if (inboxLoading) {
+        inboxList.innerHTML = '<p class="admin-note">Загружаем заявки…</p>';
+        if (inboxEmpty) inboxEmpty.hidden = true;
+        return;
+      }
+      if (!submissions.length) {
+        inboxList.innerHTML = '';
+        if (inboxEmpty) inboxEmpty.hidden = false;
+        return;
+      }
+      if (inboxEmpty) inboxEmpty.hidden = true;
+      inboxList.innerHTML = submissions.map(submissionHTML).join('');
+    }
+
+    async function deleteSubmission(id, btn) {
+      if (!sb || !currentUser) return;
+      const item = submissions.find((s) => s.id === id);
+      const who = item && item.author ? ' от ' + item.author : '';
+      if (!window.confirm('Удалить заявку' + who + '? Это действие нельзя отменить.')) return;
+      if (btn) btn.disabled = true;
+      try {
+        const { error } = await sb.from('submissions').delete().eq('id', id);
+        if (error) throw error;
+        submissions = submissions.filter((s) => s.id !== id);
+        renderSubmissions();
+        toast('Заявка удалена', 'Запись удалена из входящих заявок.');
+      } catch (err) {
+        console.error('[Supabase] Не удалось удалить заявку:', err);
+        if (btn) btn.disabled = false;
+        toast('Не удалось удалить заявку', 'Проверь права администратора и соединение с Supabase.', 'error', 6000);
+      }
+    }
+
+    /* ---------- Добавление игры ---------- */
+    function isValidGameUrl(value) {
+      const v = String(value || '').trim();
+      if (!v) return true;
+      if (isHttpUrl(v)) return true;
+      // относительный путь к игре внутри проекта, например games/moya-igra/index.html
+      return /^[\w./-]+\.html?(\?[^\s]*)?$/i.test(v) && !v.startsWith('/') ? true : /^\/[\w./-]+\.html?(\?[^\s]*)?$/i.test(v);
+    }
+
+    async function handleSaveGame(e) {
+      e.preventDefault();
+      if (!currentUser || !sb) {
+        toast('Нужен вход администратора', 'Сессия не найдена — войди в панель заново.', 'error', 5200);
+        applySession(null);
+        return;
+      }
+      if (gameValidate && !gameValidate()) return;
+
+      const payload = {
+        title: agTitle.value.trim().slice(0, 120),
+        genre: agGenre.value,
+        description: agDesc.value.trim().slice(0, 600),
+        iframe_url: agIframe.value.trim() ? agIframe.value.trim().slice(0, 500) : null,
+        cover_url: agCover.value.trim() ? agCover.value.trim().slice(0, 500) : null
+      };
+
+      saveBtn.disabled = true;
+      saveBtn.setAttribute('aria-busy', 'true');
+      try {
+        const { data, error } = await sb.from('games').insert(payload).select().single();
+        if (error) throw error;
+        const game = fromDbGame(data);
+        serverGames = [game].concat(serverGames.filter((g) => g.id !== game.id));
+        Catalog.refresh();
+        gameForm.reset();
+        clearFormErrors(gameForm);
+        toast('Игра сохранена', '«' + game.title + '» уже в каталоге и видна всем посетителям.');
+      } catch (err) {
+        console.error('[Supabase] Не удалось сохранить игру:', err);
+        toast('Не удалось сохранить игру', 'Проверь права администратора и соединение с Supabase.', 'error', 6000);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.removeAttribute('aria-busy');
+      }
     }
 
     function init() {
-      if (!modal || !form) return;
-      buildCoverPicker();
+      if (!modal) return;
 
-      const title = $('#ag-title');
-      const genre = $('#ag-genre');
-      const desc = $('#ag-desc');
-      const url = $('#ag-url');
+      if (openBtn) openBtn.addEventListener('click', openModal);
+      if (loginForm) loginForm.addEventListener('submit', handleLogin);
+      if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
 
-      validate = makeValidator(form, [
-        { el: title, test: (v) => v.trim().length >= 2, msg: 'Укажи название — хотя бы 2 символа.' },
-        { el: genre, test: (v) => GENRES.includes(v), msg: 'Выбери жанр из списка.' },
-        { el: desc, test: (v) => v.trim().length >= 8, msg: 'Добавь короткое описание — хотя бы 8 символов.' },
-        { el: url, test: (v) => v.trim() === '' || isHttpUrl(v), msg: 'Ссылка должна начинаться с https:// и быть полным адресом.' }
-      ]);
+      if (tabGame) tabGame.addEventListener('click', () => selectTab('game'));
+      if (tabInbox) tabInbox.addEventListener('click', () => selectTab('inbox'));
+      if (inboxRefresh) inboxRefresh.addEventListener('click', () => loadSubmissions());
 
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (!validate()) return;
-        const checked = form.querySelector('input[name="cover"]:checked');
-        const coverKey = checked ? checked.value : 'deep';
-        const game = {
-          id: 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-          title: title.value.trim().slice(0, 60),
-          genre: genre.value,
-          desc: desc.value.trim().slice(0, 180),
-          cover: ART[coverKey] ? coverKey : 'deep',
-          accent: coverMeta(coverKey).accent,
-          url: url.value.trim() && isHttpUrl(url.value) ? url.value.trim().slice(0, 400) : '',
-          custom: true
-        };
-        customGames.unshift(game);
-        saveCustomGames();
-        form.reset();
-        clearFormErrors(form);
-        Modals.close(modal);
-        Catalog.refresh();
-        toast(
-          'Игра добавлена',
-          '«' + game.title + '» — первая карточка в каталоге. Запуск: кнопка «Играть».'
-        );
+      if (inboxList) {
+        inboxList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete-submission]');
+          if (btn) deleteSubmission(btn.dataset.deleteSubmission, btn);
+        });
+      }
+
+      if (gameForm) {
+        gameValidate = makeValidator(gameForm, [
+          { el: agTitle, test: (v) => v.trim().length >= 2, msg: 'Напиши название игры — хотя бы 2 символа.' },
+          { el: agGenre, test: (v) => v !== '', msg: 'Выбери жанр.' },
+          { el: agDesc, test: (v) => v.trim().length >= 10, msg: 'Добавь описание — хотя бы 10 символов.' },
+          { el: agIframe, test: isValidGameUrl, msg: 'Укажи ссылку https://… или путь вида games/моя-игра/index.html.' },
+          { el: agCover, test: (v) => v.trim() === '' || isHttpUrl(v), msg: 'Ссылка на обложку должна начинаться с https://' }
+        ]);
+        gameForm.addEventListener('submit', handleSaveGame);
+      }
+
+      if (!sb) {
+        if (loginError) {
+          loginError.textContent = 'Библиотека Supabase не загрузилась. Проверь интернет-соединение и обнови страницу.';
+          loginError.hidden = false;
+        }
+        return;
+      }
+
+      // Восстанавливаем сессию администратора после перезагрузки страницы
+      sb.auth.getSession()
+        .then(({ data }) => { applySession(data && data.session ? data.session : null); })
+        .catch((err) => console.error('[Supabase] getSession:', err));
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        const nextUser = (session && session.user) ? session.user : null;
+        const changed = (nextUser && nextUser.id) !== (currentUser && currentUser.id);
+        if (changed) applySession(session);
+        else currentUser = nextUser;
       });
     }
 
-    function open(trigger) {
-      if (!modal) return;
-      if (!opened) {
-        opened = true;
-        form.reset();
-        clearFormErrors(form);
-      } else {
-        form.reset();
-        clearFormErrors(form);
-      }
-      Modals.open(modal, trigger || btnOpen);
-    }
-
-    return { init, open };
+    return { init, openModal, loadSubmissions };
   })();
 
   /* ============================================================
-     14. СТАРТ
+     13. СТАРТ
      ============================================================ */
   function boot() {
     const yearEl = $('#year');
@@ -2065,7 +2176,6 @@
     HeroCanvas.init();
     Player.init();
     Catalog.init();
-    Inbox.init();
     Feedback.init();
     Admin.init();
   }
