@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CodeQuarry Club — авторские браузерные игры</title>
-  <meta name="description" content="CodeQuarry Club — авторские браузерные игры, которые запускаются прямо в окне. Каталог, встроенный плеер и приём идей от игроков.">
+  <meta name="description" content="CodeQuarry Club — авторские браузерные игры, которые запускаются прямо в окне. Каталог, встроенный плеер, приём своих игр и идей.">
   <meta name="theme-color" content="#0d0f12">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f12'/%3E%3Cpath d='M32 6 54 13V34L32 58 10 34V13Z' fill='%2315191e' stroke='%23f59e0b' stroke-width='3'/%3E%3Cpath d='M22 20l-7 6 7 6M42 20l7 6-7 6M36 18l-8 16' fill='none' stroke='%2306b6d4' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M16 4H48L60 16V48L48 60H16L4 48V16Z' fill='%23121820' stroke='%23f59e0b' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M42 24.5V24a6.5 6.5 0 0 0-6.5-6.5H22A6.5 6.5 0 0 0 15.5 24v16a6.5 6.5 0 0 0 6.5 6.5h13.5A6.5 6.5 0 0 0 42 40v-.5' fill='none' stroke='%23f8fafc' stroke-width='5.6' stroke-linejoin='round'/%3E%3Crect x='33.5' y='29.5' width='15' height='15' rx='4.5' fill='none' stroke='%23f97316' stroke-width='5'/%3E%3Cpath d='M45.8 43.8 51.8 49.8' fill='none' stroke='%23f97316' stroke-width='5.4' stroke-linecap='square'/%3E%3Ccircle cx='49.5' cy='17.5' r='2.8' fill='%2310b981'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -17,25 +17,20 @@
   <!-- Общие SVG-градиенты для логотипа и обложек -->
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id="cq-amber" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id="cq-plate" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#232b36"/>
+        <stop offset=".55" stop-color="#12161d"/>
+        <stop offset="1" stop-color="#0c0f14"/>
+      </linearGradient>
+      <linearGradient id="cq-line" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#fde68a"/>
-        <stop offset=".5" stop-color="#f59e0b"/>
-        <stop offset="1" stop-color="#b45309"/>
+        <stop offset=".45" stop-color="#f59e0b"/>
+        <stop offset="1" stop-color="#ea580c"/>
       </linearGradient>
-      <linearGradient id="cq-amber-bright" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#fcd34d"/>
-        <stop offset=".5" stop-color="#f59e0b"/>
-        <stop offset="1" stop-color="#fbbf24"/>
-      </linearGradient>
-      <linearGradient id="cq-shield" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#1d242d"/>
-        <stop offset=".6" stop-color="#12161b"/>
-        <stop offset="1" stop-color="#2a1c08"/>
-      </linearGradient>
-      <linearGradient id="cq-cyan" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#a5f3fc"/>
-        <stop offset=".5" stop-color="#06b6d4"/>
-        <stop offset="1" stop-color="#10b981"/>
+      <linearGradient id="cq-q" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffb066"/>
+        <stop offset=".5" stop-color="#f97316"/>
+        <stop offset="1" stop-color="#ea580c"/>
       </linearGradient>
     </defs>
   </svg>
@@ -47,19 +42,14 @@
     <div class="nav-inner container">
       <a class="brand" href="#home" aria-label="CodeQuarry Club — на главную">
         <svg class="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Эмблема CodeQuarry Club">
-          <path class="lg-shield" d="M32 2 58 10V34L32 62 6 34V10Z" fill="url(#cq-shield)" stroke="url(#cq-amber)" stroke-width="2.2" stroke-linejoin="round"/>
-          <path class="lg-glow" d="M32 2 58 10V34L32 62 6 34V10Z" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linejoin="round"/>
-          <g class="lg-brackets" fill="none" stroke="url(#cq-cyan)" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter">
-            <path class="lg-bracket lg-bracket-l" d="M21.5 14 14 19.5 21.5 25"/>
-            <path class="lg-slash" d="M35.5 12.5 28.5 26.5"/>
-            <path class="lg-bracket lg-bracket-r" d="M42.5 14 50 19.5 42.5 25"/>
+          <path class="lg-plate" d="M16 4H48L60 16V48L48 60H16L4 48V16Z" fill="url(#cq-plate)" stroke="url(#cq-line)" stroke-width="2.4" stroke-linejoin="round"/>
+          <path class="lg-plate-glow" d="M16 4H48L60 16V48L48 60H16L4 48V16Z" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path class="lg-c" d="M42 24.5V24a6.5 6.5 0 0 0-6.5-6.5H22A6.5 6.5 0 0 0 15.5 24v16a6.5 6.5 0 0 0 6.5 6.5h13.5A6.5 6.5 0 0 0 42 40v-.5" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+          <g class="lg-q" fill="none" stroke="url(#cq-q)">
+            <rect x="33.5" y="29.5" width="15" height="15" rx="4.5" stroke-width="4.8"/>
+            <path class="lg-tail" d="M45.8 43.8 51.8 49.8" stroke-width="5" stroke-linecap="square"/>
           </g>
-          <g class="lg-terraces" fill="none" stroke="url(#cq-amber-bright)" stroke-width="2.5" stroke-linejoin="miter" stroke-linecap="square">
-            <path d="M11.5 29.5H20.5L25.5 33.5H38.5L43.5 29.5H52.5"/>
-            <path d="M16.5 36.5H23L27 39.5H37L41 36.5H47.5"/>
-            <path d="M21.5 43H26L28.5 45.5H35.5L38 43H42.5"/>
-          </g>
-          <path class="lg-core" d="M32 47.5 36 52 32 57.5 28 52Z" fill="url(#cq-cyan)"/>
+          <circle class="lg-dot" cx="49.5" cy="17.5" r="2.6" fill="#10b981"/>
         </svg>
         <span class="brand-text">
           <span class="brand-name">CodeQuarry</span>
@@ -111,8 +101,8 @@
           <a class="btn btn-ghost btn-lg" href="#suggest">Предложить свою игру</a>
         </div>
         <ul class="hero-meta" style="--i:4" aria-label="Кратко о каталоге">
-          <li><strong id="stat-games">6</strong><span id="stat-games-label">игр в каталоге</span></li>
-          <li><strong id="stat-genres">4</strong><span id="stat-genres-label">жанра</span></li>
+          <li><strong id="stat-games">4</strong><span id="stat-games-label">игры в каталоге</span></li>
+          <li><strong id="stat-genres">2</strong><span id="stat-genres-label">жанра</span></li>
           <li><strong>0</strong><span>установок</span></li>
         </ul>
       </div>
@@ -133,6 +123,11 @@
           </div>
         </header>
 
+        <div class="admin-entry">
+          <button class="btn btn-ghost btn-sm" id="admin-open-btn" type="button">+ Добавить игру</button>
+          <span class="admin-entry-hint">Панель администратора: добавление игр и входящие заявки</span>
+        </div>
+
         <div class="filters" id="genre-filters" role="group" aria-label="Фильтр по жанрам"></div>
 
         <div class="catalog-search-row">
@@ -141,8 +136,7 @@
             <input type="search" id="game-search" placeholder="Поиск по названию…" autocomplete="off" spellcheck="false" aria-label="Поиск игры по названию">
             <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск" hidden>×</button>
           </label>
-          <p class="catalog-count" id="catalog-count" role="status" aria-live="polite">Показано 6 из 6</p>
-          <button type="button" class="admin-add" id="admin-add-btn" title="Добавить игру в каталог (сохраняется в localStorage)">+ Добавить игру</button>
+          <p class="catalog-count" id="catalog-count" role="status" aria-live="polite">Показано 4 из 4</p>
         </div>
 
         <div class="games-grid" id="games-grid"></div>
@@ -163,7 +157,7 @@
           <p class="section-label">// 02 — обратная связь</p>
           <div class="section-head-row">
             <h2 class="section-title" id="suggest-title">Прислать игру или совет</h2>
-            <p class="section-note">Сделал свою игру, нашёл баг или придумал идею? Напиши — читаем всё.</p>
+            <p class="section-note">Сделал свою игру, нашёл баг или придумал идею? Напиши — заявка попадёт напрямую администрации <strong>CodeQuarry Club</strong>.</p>
           </div>
         </header>
 
@@ -203,7 +197,7 @@
                 Отправить заявку
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
-              <p class="form-note">Заявки сохраняются в этом браузере (localStorage) — сервер пока не подключён.</p>
+              <p class="form-note">Заявка отправляется напрямую администрации CodeQuarry Club.</p>
             </div>
           </form>
 
@@ -236,16 +230,9 @@
                 Отправить заявку
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
-              <p class="form-note">Заявки сохраняются в этом браузере (localStorage) — сервер пока не подключён.</p>
+              <p class="form-note">Заявка отправляется напрямую администрации CodeQuarry Club.</p>
             </div>
           </form>
-        </div>
-
-        <div class="inbox-bar">
-          <button type="button" class="inbox-link" id="inbox-open-btn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>
-            Входящие заявки <span class="inbox-count" id="inbox-count">0</span>
-          </button>
         </div>
       </div>
     </section>
@@ -256,19 +243,14 @@
     <div class="container footer-inner">
       <a class="brand brand-footer" href="#home" aria-label="CodeQuarry Club — наверх">
         <svg class="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Эмблема CodeQuarry Club">
-          <path class="lg-shield" d="M32 2 58 10V34L32 62 6 34V10Z" fill="url(#cq-shield)" stroke="url(#cq-amber)" stroke-width="2.2" stroke-linejoin="round"/>
-          <path class="lg-glow" d="M32 2 58 10V34L32 62 6 34V10Z" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linejoin="round"/>
-          <g class="lg-brackets" fill="none" stroke="url(#cq-cyan)" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter">
-            <path class="lg-bracket lg-bracket-l" d="M21.5 14 14 19.5 21.5 25"/>
-            <path class="lg-slash" d="M35.5 12.5 28.5 26.5"/>
-            <path class="lg-bracket lg-bracket-r" d="M42.5 14 50 19.5 42.5 25"/>
+          <path class="lg-plate" d="M16 4H48L60 16V48L48 60H16L4 48V16Z" fill="url(#cq-plate)" stroke="url(#cq-line)" stroke-width="2.4" stroke-linejoin="round"/>
+          <path class="lg-plate-glow" d="M16 4H48L60 16V48L48 60H16L4 48V16Z" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path class="lg-c" d="M42 24.5V24a6.5 6.5 0 0 0-6.5-6.5H22A6.5 6.5 0 0 0 15.5 24v16a6.5 6.5 0 0 0 6.5 6.5h13.5A6.5 6.5 0 0 0 42 40v-.5" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+          <g class="lg-q" fill="none" stroke="url(#cq-q)">
+            <rect x="33.5" y="29.5" width="15" height="15" rx="4.5" stroke-width="4.8"/>
+            <path class="lg-tail" d="M45.8 43.8 51.8 49.8" stroke-width="5" stroke-linecap="square"/>
           </g>
-          <g class="lg-terraces" fill="none" stroke="url(#cq-amber-bright)" stroke-width="2.5" stroke-linejoin="miter" stroke-linecap="square">
-            <path d="M11.5 29.5H20.5L25.5 33.5H38.5L43.5 29.5H52.5"/>
-            <path d="M16.5 36.5H23L27 39.5H37L41 36.5H47.5"/>
-            <path d="M21.5 43H26L28.5 45.5H35.5L38 43H42.5"/>
-          </g>
-          <path class="lg-core" d="M32 47.5 36 52 32 57.5 28 52Z" fill="url(#cq-cyan)"/>
+          <circle class="lg-dot" cx="49.5" cy="17.5" r="2.6" fill="#10b981"/>
         </svg>
         <span class="brand-text">
           <span class="brand-name">CodeQuarry</span>
@@ -331,88 +313,132 @@
     </div>
   </div>
 
-  <!-- ================= МОДАЛ: ДОБАВИТЬ ИГРУ (АДМИН) ================= -->
-  <div class="modal" id="add-modal" hidden>
+  <!-- ================= МОДАЛ: ПАНЕЛЬ АДМИНИСТРАТОРА ================= -->
+  <div class="modal" id="admin-modal" hidden>
     <div class="modal-backdrop" data-close-modal></div>
-    <div class="modal-panel form-panel" role="dialog" aria-modal="true" aria-labelledby="add-title" tabindex="-1">
+    <div class="modal-panel admin-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title" tabindex="-1">
       <header class="modal-head">
         <div class="player-head-info">
           <span class="tag tag-amber">Админ</span>
-          <h3 class="modal-title" id="add-title">Новая игра</h3>
+          <h3 class="modal-title" id="admin-title">Панель администратора</h3>
         </div>
-        <button type="button" class="icon-btn" data-close-modal aria-label="Закрыть окно" title="Закрыть (Esc)">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
+        <div class="modal-actions">
+          <button type="button" class="icon-btn" data-close-modal aria-label="Закрыть окно" title="Закрыть (Esc)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       </header>
-      <form class="form" id="add-game-form" novalidate>
-        <div class="form-row">
-          <div class="field">
-            <label for="ag-title">Название <span class="req" aria-hidden="true">*</span></label>
-            <input id="ag-title" name="title" type="text" placeholder="Например, Рудный экспресс" maxlength="60" required>
-            <p class="field-error" id="ag-title-err" hidden></p>
-          </div>
-          <div class="field">
-            <label for="ag-genre">Жанр <span class="req" aria-hidden="true">*</span></label>
-            <select id="ag-genre" name="genre" required>
-              <option value="" selected disabled>Выбери жанр</option>
-              <option value="3D / WebGL">3D / WebGL</option>
-              <option value="Хоррор">Хоррор</option>
-              <option value="Симуляторы">Симуляторы</option>
-              <option value="Аркады">Аркады</option>
-            </select>
-            <p class="field-error" id="ag-genre-err" hidden></p>
-          </div>
-        </div>
-        <div class="field">
-          <label for="ag-desc">Краткое описание <span class="req" aria-hidden="true">*</span></label>
-          <textarea id="ag-desc" name="desc" rows="2" maxlength="180" placeholder="Одно-два предложения для карточки" required></textarea>
-          <p class="field-error" id="ag-desc-err" hidden></p>
-        </div>
-        <div class="field">
-          <label for="ag-url">Ссылка для плеера (iframe)</label>
-          <input id="ag-url" name="url" type="url" placeholder="https://… — необязательно" maxlength="400" inputmode="url">
-          <p class="field-error" id="ag-url-err" hidden></p>
-        </div>
-        <fieldset class="cover-picker">
-          <legend>Обложка</legend>
-          <div class="cover-options" id="cover-options"></div>
-        </fieldset>
-        <div class="form-actions">
-          <button class="btn btn-amber" type="submit">Сохранить игру</button>
-          <button class="btn btn-ghost" type="button" data-close-modal>Отмена</button>
-          <p class="form-note">Карточка сохранится в localStorage этого браузера и сразу появится в каталоге.</p>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- ================= МОДАЛ: ВХОДЯЩИЕ ЗАЯВКИ ================= -->
-  <div class="modal" id="inbox-modal" hidden>
-    <div class="modal-backdrop" data-close-modal></div>
-    <div class="modal-panel inbox-panel" role="dialog" aria-modal="true" aria-labelledby="inbox-title" tabindex="-1">
-      <header class="modal-head">
-        <div class="player-head-info">
-          <span class="tag tag-cyan">Админ</span>
-          <h3 class="modal-title" id="inbox-title">Входящие заявки</h3>
+      <!-- Экран входа: показывается, если администратор не авторизован -->
+      <div class="admin-body" id="admin-login-view">
+        <p class="admin-note">Вход только для администраторов CodeQuarry Club. После входа можно добавлять и удалять игры, а также просматривать заявки посетителей.</p>
+        <form class="form admin-form" id="admin-login-form" novalidate>
+          <div class="field">
+            <label for="admin-email">Email администратора</label>
+            <input id="admin-email" name="email" type="email" autocomplete="username" placeholder="admin@example.com" maxlength="120" required>
+            <p class="field-error" id="admin-email-err" hidden></p>
+          </div>
+          <div class="field">
+            <label for="admin-password">Пароль</label>
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="120" required>
+            <p class="field-error" id="admin-password-err" hidden></p>
+          </div>
+          <p class="field-error admin-error" id="admin-login-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button class="btn btn-amber" id="admin-login-submit" type="submit">Войти</button>
+            <p class="form-note">Доступ выдаётся только администраторам проекта в Supabase → Authentication → Users.</p>
+          </div>
+        </form>
+      </div>
+
+      <!-- Кабинет администратора: показывается после успешного входа -->
+      <div class="admin-body" id="admin-panel-view" hidden>
+        <div class="admin-topline">
+          <p class="admin-user">Вы вошли как <strong id="admin-user-email">—</strong></p>
+          <button type="button" class="btn btn-danger btn-sm" id="admin-logout-btn">Выйти</button>
         </div>
-        <button type="button" class="icon-btn" data-close-modal aria-label="Закрыть окно" title="Закрыть (Esc)">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
-      </header>
-      <div class="inbox-tools">
-        <p class="inbox-summary" id="inbox-summary">Всего заявок: 0</p>
-        <div class="inbox-tools-btns">
-          <button type="button" class="btn btn-ghost btn-sm" id="inbox-export">Экспорт JSON</button>
-          <button type="button" class="btn btn-ghost btn-sm btn-danger" id="inbox-clear">Очистить все</button>
+
+        <div class="tabs admin-tabs" id="admin-tabs" role="tablist" aria-label="Раздел панели администратора" data-active="game">
+          <button class="tab is-active" id="admin-tab-game" role="tab" aria-selected="true" aria-controls="admin-game-panel" type="button">Добавить игру</button>
+          <button class="tab" id="admin-tab-inbox" role="tab" aria-selected="false" aria-controls="admin-inbox-panel" type="button" tabindex="-1">Входящие заявки <span class="chip-count" id="admin-inbox-count">0</span></button>
+        </div>
+
+        <form class="form admin-form" id="admin-game-panel" role="tabpanel" aria-labelledby="admin-tab-game" novalidate>
+          <p class="admin-edit-note" id="ag-edit-note" hidden>
+            <span>Редактируется игра: <strong id="ag-edit-game-title">—</strong></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="admin-cancel-edit">Отменить</button>
+          </p>
+          <div class="form-row">
+            <div class="field">
+              <label for="ag-title">Название игры <span class="req" aria-hidden="true">*</span></label>
+              <input id="ag-title" name="title" type="text" maxlength="100" placeholder="Например, Рудный экспресс" required>
+              <p class="field-error" id="ag-title-err" hidden></p>
+            </div>
+            <div class="field">
+              <label for="ag-genre">Жанр <span class="req" aria-hidden="true">*</span></label>
+              <select id="ag-genre" name="genre" required>
+                <option value="" selected disabled>Выбери жанр</option>
+                <option value="3D / WebGL">3D / WebGL</option>
+                <option value="Хоррор">Хоррор</option>
+                <option value="Симуляторы">Симуляторы</option>
+                <option value="Аркады">Аркады</option>
+              </select>
+              <p class="field-error" id="ag-genre-err" hidden></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ag-desc">Описание <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="ag-desc" name="description" rows="3" maxlength="600" placeholder="Коротко о том, что это за игра" required></textarea>
+            <p class="field-error" id="ag-desc-err" hidden></p>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ag-iframe">Ссылка для плеера (iframe)</label>
+              <input id="ag-iframe" name="iframe_url" type="text" maxlength="500" placeholder="https://… или games/название/index.html">
+              <p class="field-error" id="ag-iframe-err" hidden></p>
+            </div>
+            <div class="field">
+              <label for="ag-cover">Обложка: ссылка или путь к файлу в репозитории</label>
+              <input id="ag-cover" name="cover_url" type="text" maxlength="500" placeholder="https://… или games/название/cover.png">
+              <p class="field-error" id="ag-cover-err" hidden></p>
+              <div class="cover-tools">
+                <label class="btn btn-ghost btn-sm cover-upload-btn" for="ag-cover-file">Загрузить картинку</label>
+                <input id="ag-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="cover-file-input" tabindex="-1">
+                <button type="button" class="btn btn-ghost btn-sm" id="ag-cover-clear" hidden>Убрать обложку</button>
+              </div>
+              <div class="cover-preview" id="ag-cover-preview" hidden>
+                <img id="ag-cover-preview-img" alt="Предпросмотр обложки">
+                <span class="cover-preview-hint" id="ag-cover-preview-hint"></span>
+              </div>
+              <p class="form-note cover-hint">Можно вставить ссылку, указать путь к картинке из этого репозитория (например <code>games/моя-игра/cover.png</code> — файл сначала загрузите в GitHub) или загрузить картинку с компьютера: она сохранится в облако Supabase.</p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-amber" id="admin-save-game" type="submit">Сохранить игру</button>
+            <p class="form-note">Игра сразу появится в каталоге у всех посетителей сайта.</p>
+          </div>
+        </form>
+
+        <div class="admin-inbox" id="admin-inbox-panel" role="tabpanel" aria-labelledby="admin-tab-inbox" hidden>
+          <div class="admin-inbox-head">
+            <p class="admin-note">Заявки и советы, отправленные посетителями через форму обратной связи.</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="admin-inbox-refresh">Обновить</button>
+          </div>
+          <div class="submissions-list" id="admin-submissions-list"></div>
+          <div class="empty-state admin-inbox-empty" id="admin-inbox-empty" hidden>
+            <h3>Заявок пока нет</h3>
+            <p>Когда кто-то пришлёт игру или совет, заявка появится здесь.</p>
+          </div>
         </div>
       </div>
-      <div class="inbox-list" id="inbox-list"></div>
     </div>
   </div>
 
   <!-- Уведомления -->
   <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
+  <!-- Supabase JS (CDN) + логика сайта -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
 </html>
