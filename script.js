@@ -1457,7 +1457,8 @@
               '<span class="card-mode">' + (g.url ? (isHttpUrl(g.url) ? 'внешний билд' : 'игра в плеере') : 'демо в плеере') + '</span>' +
               '<span class="card-actions">' +
                 (canDelete
-                  ? '<button type="button" class="btn btn-danger btn-sm card-delete" data-delete-game="' + esc(g.id) + '" aria-label="Удалить игру «' + esc(g.title) + '» из каталога" title="Удалить игру из каталога">Удалить</button>'
+                  ? '<button type="button" class="btn btn-ghost btn-sm card-edit" data-edit-game="' + esc(g.id) + '" aria-label="Редактировать игру «' + esc(g.title) + '»" title="Изменить название, описание и обложку">Изменить</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm card-delete" data-delete-game="' + esc(g.id) + '" aria-label="Удалить игру «' + esc(g.title) + '» из каталога" title="Удалить игру из каталога">Удалить</button>'
                   : '') +
                 '<button type="button" class="btn btn-play" data-play="' + esc(g.id) + '" aria-label="Играть в «' + esc(g.title) + '»">' +
                   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Играть</button>' +
@@ -1527,6 +1528,14 @@
     }
 
     function onGridClick(e) {
+      const edit = e.target.closest('[data-edit-game]');
+      if (edit) {
+        e.preventDefault();
+        e.stopPropagation();
+        Admin.openEdit(edit.dataset.editGame);
+        return;
+      }
+
       const del = e.target.closest('[data-delete-game]');
       if (del) {
         e.preventDefault();
@@ -1850,12 +1859,29 @@
     const agDesc = $('#ag-desc');
     const agIframe = $('#ag-iframe');
     const agCover = $('#ag-cover');
+    const agCoverFile = $('#ag-cover-file');
+    const agCoverClear = $('#ag-cover-clear');
+    const coverPreview = $('#ag-cover-preview');
+    const coverPreviewImg = $('#ag-cover-preview-img');
+    const coverPreviewHint = $('#ag-cover-preview-hint');
+    const editNote = $('#ag-edit-note');
+    const editGameTitle = $('#ag-edit-game-title');
+    const cancelEditBtn = $('#admin-cancel-edit');
     const saveBtn = $('#admin-save-game');
+
+    const COVERS_BUCKET = 'covers';
+    const COVER_MAX_FILE = 12 * 1024 * 1024;
 
     let submissions = [];
     let inboxLoading = false;
     let activeTab = 'game';
     let gameValidate = null;
+
+    /* ---------- Режим редактирования и обложки ---------- */
+    let editingId = null;
+    let pendingEditId = null;
+    let coverFile = null;
+    let coverObjectUrl = '';
 
     /* ---------- Экраны входа и кабинета ---------- */
     function showLoginView() {
@@ -1882,13 +1908,19 @@
       currentUser = (session && session.user) ? session.user : null;
       if (currentUser) {
         showPanelView();
+        if (pendingEditId) {
+          const game = findGame(pendingEditId);
+          if (game) startEdit(game);
+          else pendingEditId = null;
+        }
       } else {
         submissions = [];
         inboxLoading = false;
         renderSubmissions();
+        exitEditMode();
         showLoginView();
       }
-      // Кнопки «Удалить» на карточках каталога видны только администратору
+      // Кнопки «Изменить»/«Удалить» на карточках каталога видны только администратору
       Catalog.refresh();
     }
 
@@ -1901,6 +1933,162 @@
       hideLoginError();
       if (currentUser) showPanelView();
       else showLoginView();
+      Modals.open(modal, openBtn || document.activeElement);
+    }
+
+    /* ---------- Обложка: проверка, предпросмотр, загрузка ---------- */
+    function isValidCoverUrl(value) {
+      const v = String(value || '').trim();
+      if (!v) return true;
+      if (isHttpUrl(v)) return true;
+      // Путь к картинке внутри репозитория сайта, например games/moya-igra/cover.png
+      return /^(?!\/)[^\s"'<>]+\.(png|jpe?g|webp|gif|svg|avif)(\?[^\s]*)?$/i.test(v);
+    }
+
+    function releaseCoverObjectUrl() {
+      if (coverObjectUrl) {
+        try { URL.revokeObjectURL(coverObjectUrl); } catch (err) {}
+        coverObjectUrl = '';
+      }
+    }
+
+    function hideCoverPreview() {
+      releaseCoverObjectUrl();
+      if (coverPreview) coverPreview.hidden = true;
+      if (coverPreviewImg) coverPreviewImg.removeAttribute('src');
+      if (coverPreviewHint) coverPreviewHint.textContent = '';
+    }
+
+    function showCoverPreview(src, hint) {
+      if (!coverPreview || !coverPreviewImg) return;
+      coverPreviewImg.src = src;
+      if (coverPreviewHint) coverPreviewHint.textContent = hint || '';
+      coverPreview.hidden = false;
+    }
+
+    function refreshCoverPreview() {
+      if (coverFile) {
+        releaseCoverObjectUrl();
+        coverObjectUrl = URL.createObjectURL(coverFile);
+        showCoverPreview(coverObjectUrl, 'Новый файл: ' + coverFile.name + ' — загрузится при сохранении');
+        return;
+      }
+      const v = agCover ? agCover.value.trim() : '';
+      if (v) showCoverPreview(v, isHttpUrl(v) ? 'Обложка по ссылке' : 'Обложка из репозитория');
+      else hideCoverPreview();
+    }
+
+    // Сжимает большую картинку до разумного размера (до 1200 px по большей стороне) в webp,
+    // чтобы обложки быстро грузились в каталоге. GIF и SVG загружаем как есть.
+    function prepareCoverBlob(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !/^image\//i.test(file.type)) { reject(new Error('not_image')); return; }
+        if (file.type === 'image/gif' || file.type === 'image/svg+xml') { resolve(file); return; }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxSide = 1200;
+            const w0 = img.naturalWidth || 1;
+            const h0 = img.naturalHeight || 1;
+            const scale = Math.min(1, maxSide / Math.max(w0, h0));
+            const w = Math.max(1, Math.round(w0 * scale));
+            const h = Math.max(1, Math.round(h0 * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            URL.revokeObjectURL(url);
+            canvas.toBlob((blob) => {
+              if (blob && blob.size < file.size) resolve(blob);
+              else resolve(file);
+            }, 'image/webp', 0.86);
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            resolve(file);
+          }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad_image')); };
+        img.src = url;
+      });
+    }
+
+    async function uploadCover(file, gameKey) {
+      const blob = await prepareCoverBlob(file);
+      const type = blob.type || 'image/jpeg';
+      const ext = type === 'image/png' ? 'png'
+        : type === 'image/webp' ? 'webp'
+        : type === 'image/gif' ? 'gif'
+        : type === 'image/svg+xml' ? 'svg'
+        : 'jpg';
+      const idPart = String(gameKey || 'new').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'new';
+      const path = idPart + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      const { error } = await sb.storage.from(COVERS_BUCKET).upload(path, blob, {
+        contentType: type,
+        cacheControl: '31536000',
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = sb.storage.from(COVERS_BUCKET).getPublicUrl(path);
+      return (data && data.publicUrl) ? data.publicUrl : '';
+    }
+
+    /* ---------- Редактирование существующей игры ---------- */
+    function exitEditMode() {
+      editingId = null;
+      pendingEditId = null;
+      coverFile = null;
+      if (agCoverFile) agCoverFile.value = '';
+      if (agCoverClear) agCoverClear.hidden = true;
+      if (gameForm) {
+        gameForm.reset();
+        clearFormErrors(gameForm);
+      }
+      if (editNote) editNote.hidden = true;
+      if (saveBtn) saveBtn.textContent = 'Сохранить игру';
+      hideCoverPreview();
+    }
+
+    function startEdit(game) {
+      if (!game || game.source !== 'db' || !gameForm) return;
+      selectTab('game');
+      editingId = game.id;
+      pendingEditId = null;
+      coverFile = null;
+      if (agCoverFile) agCoverFile.value = '';
+      agTitle.value = game.title || '';
+      agGenre.value = game.genre || '';
+      agDesc.value = game.desc || '';
+      agIframe.value = game.url || '';
+      agCover.value = game.coverUrl || '';
+      clearFormErrors(gameForm);
+      if (editNote) editNote.hidden = false;
+      if (editGameTitle) editGameTitle.textContent = game.title || '—';
+      if (saveBtn) saveBtn.textContent = 'Сохранить изменения';
+      if (agCoverClear) agCoverClear.hidden = !game.coverUrl;
+      refreshCoverPreview();
+    }
+
+    function openEdit(id) {
+      const game = findGame(id);
+      if (!game || game.source !== 'db') {
+        toast('Эту игру нельзя редактировать', 'Менять можно только игры из таблицы games.', 'error');
+        return;
+      }
+      if (!modal) return;
+      if (!sb) {
+        toast('Supabase не загрузился', 'Проверь интернет-соединение и обнови страницу.', 'error', 6000);
+        return;
+      }
+      hideLoginError();
+      if (currentUser) {
+        showPanelView();
+        startEdit(game);
+      } else {
+        pendingEditId = id;
+        showLoginView();
+      }
       Modals.open(modal, openBtn || document.activeElement);
     }
 
@@ -2094,14 +2282,37 @@
       saveBtn.disabled = true;
       saveBtn.setAttribute('aria-busy', 'true');
       try {
-        const { data, error } = await sb.from('games').insert(payload).select().single();
-        if (error) throw error;
-        const game = fromDbGame(data);
-        serverGames = [game].concat(serverGames.filter((g) => g.id !== game.id));
-        Catalog.refresh();
-        gameForm.reset();
-        clearFormErrors(gameForm);
-        toast('Игра сохранена', '«' + game.title + '» уже в каталоге и видна всем посетителям.');
+        if (coverFile) {
+          let uploaded = '';
+          try {
+            uploaded = await uploadCover(coverFile, editingId || 'new');
+          } catch (upErr) {
+            console.error('[Supabase] Не удалось загрузить обложку:', upErr);
+            toast('Не удалось загрузить обложку', 'Проверь соединение с Supabase и попробуй ещё раз.', 'error', 6000);
+            return;
+          }
+          if (uploaded) payload.cover_url = uploaded.slice(0, 500);
+        }
+
+        if (editingId) {
+          const { data, error } = await sb.from('games').update(payload).eq('id', editingId).select().single();
+          if (error) throw error;
+          const game = fromDbGame(data);
+          serverGames = serverGames.map((g) => (g.id === game.id ? game : g));
+          exitEditMode();
+          Catalog.refresh();
+          toast('Игра обновлена', '«' + game.title + '» — изменения уже видны в каталоге.');
+        } else {
+          const { data, error } = await sb.from('games').insert(payload).select().single();
+          if (error) throw error;
+          const game = fromDbGame(data);
+          serverGames = [game].concat(serverGames.filter((g) => g.id !== game.id));
+          Catalog.refresh();
+          gameForm.reset();
+          clearFormErrors(gameForm);
+          hideCoverPreview();
+          toast('Игра сохранена', '«' + game.title + '» уже в каталоге и видна всем посетителям.');
+        }
       } catch (err) {
         console.error('[Supabase] Не удалось сохранить игру:', err);
         toast('Не удалось сохранить игру', 'Проверь права администратора и соединение с Supabase.', 'error', 6000);
@@ -2135,9 +2346,57 @@
           { el: agGenre, test: (v) => v !== '', msg: 'Выбери жанр.' },
           { el: agDesc, test: (v) => v.trim().length >= 10, msg: 'Добавь описание — хотя бы 10 символов.' },
           { el: agIframe, test: isValidGameUrl, msg: 'Укажи ссылку https://… или путь вида games/моя-игра/index.html.' },
-          { el: agCover, test: (v) => v.trim() === '' || isHttpUrl(v), msg: 'Ссылка на обложку должна начинаться с https://' }
+          { el: agCover, test: isValidCoverUrl, msg: 'Укажи ссылку https://… или путь к картинке в репозитории, например games/моя-игра/cover.png (либо загрузи файл кнопкой «Загрузить картинку»).' }
         ]);
         gameForm.addEventListener('submit', handleSaveGame);
+
+        if (agCover) {
+          agCover.addEventListener('input', () => {
+            if (coverFile) {
+              coverFile = null;
+              if (agCoverFile) agCoverFile.value = '';
+            }
+            refreshCoverPreview();
+          });
+        }
+
+        if (agCoverFile) {
+          agCoverFile.addEventListener('change', () => {
+            const f = (agCoverFile.files && agCoverFile.files[0]) || null;
+            if (!f) {
+              coverFile = null;
+              refreshCoverPreview();
+              return;
+            }
+            if (!/^image\//i.test(f.type)) {
+              toast('Это не картинка', 'Выбери файл PNG, JPG, WEBP, GIF или SVG.', 'error');
+              agCoverFile.value = '';
+              coverFile = null;
+              return;
+            }
+            if (f.size > COVER_MAX_FILE) {
+              toast('Слишком большой файл', 'Максимальный размер картинки — 12 МБ.', 'error');
+              agCoverFile.value = '';
+              coverFile = null;
+              return;
+            }
+            coverFile = f;
+            if (agCover) agCover.value = '';
+            refreshCoverPreview();
+          });
+        }
+
+        if (agCoverClear) {
+          agCoverClear.addEventListener('click', () => {
+            coverFile = null;
+            if (agCoverFile) agCoverFile.value = '';
+            if (agCover) agCover.value = '';
+            if (agCoverClear) agCoverClear.hidden = true;
+            refreshCoverPreview();
+          });
+        }
+
+        if (cancelEditBtn) cancelEditBtn.addEventListener('click', () => exitEditMode());
       }
 
       if (!sb) {
@@ -2161,7 +2420,7 @@
       });
     }
 
-    return { init, openModal, loadSubmissions };
+    return { init, openModal, openEdit, loadSubmissions };
   })();
 
   /* ============================================================
