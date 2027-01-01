@@ -364,6 +364,10 @@
         </div>
 
         <form class="form admin-form" id="admin-game-panel" role="tabpanel" aria-labelledby="admin-tab-game" novalidate>
+          <p class="admin-edit-note" id="ag-edit-note" hidden>
+            <span>Редактируется игра: <strong id="ag-edit-game-title">—</strong></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="admin-cancel-edit">Отменить</button>
+          </p>
           <div class="form-row">
             <div class="field">
               <label for="ag-title">Название игры <span class="req" aria-hidden="true">*</span></label>
@@ -394,9 +398,19 @@
               <p class="field-error" id="ag-iframe-err" hidden></p>
             </div>
             <div class="field">
-              <label for="ag-cover">Ссылка на обложку</label>
-              <input id="ag-cover" name="cover_url" type="text" maxlength="500" placeholder="https://… (необязательно)">
+              <label for="ag-cover">Обложка: ссылка или путь к файлу в репозитории</label>
+              <input id="ag-cover" name="cover_url" type="text" maxlength="500" placeholder="https://… или games/название/cover.png">
               <p class="field-error" id="ag-cover-err" hidden></p>
+              <div class="cover-tools">
+                <label class="btn btn-ghost btn-sm cover-upload-btn" for="ag-cover-file">Загрузить картинку</label>
+                <input id="ag-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="cover-file-input" tabindex="-1">
+                <button type="button" class="btn btn-ghost btn-sm" id="ag-cover-clear" hidden>Убрать обложку</button>
+              </div>
+              <div class="cover-preview" id="ag-cover-preview" hidden>
+                <img id="ag-cover-preview-img" alt="Предпросмотр обложки">
+                <span class="cover-preview-hint" id="ag-cover-preview-hint"></span>
+              </div>
+              <p class="form-note cover-hint">Можно вставить ссылку, указать путь к картинке из этого репозитория (например <code>games/моя-игра/cover.png</code> — файл сначала загрузите в GitHub) или загрузить картинку с компьютера: она сохранится в облако Supabase.</p>
             </div>
           </div>
           <div class="form-actions">
