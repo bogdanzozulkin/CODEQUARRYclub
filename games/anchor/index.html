@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#060d14">
+  <meta name="description" content="«Оператор маяка: Азбука шторма» — атмосферный симулятор ночной смены маяка с азбукой Морзе, генератором и кораблями в тумане.">
+  <title>Оператор маяка: Азбука шторма</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="menu">
+
+  <!-- Игровая сцена: весь рендер происходит на этом Canvas -->
+  <canvas id="gameCanvas" aria-label="Ночная акватория вокруг скалистого мыса с маяком" tabindex="-1"></canvas>
+  <div class="scene-vignette" aria-hidden="true"></div>
+  <div class="scene-grain" aria-hidden="true"></div>
+
+  <!-- Верхний HUD -->
+  <header id="topHud" class="top-hud" aria-label="Показатели ночной смены">
+    <div class="hud-brand">
+      <span class="brand-lamp" aria-hidden="true"></span>
+      <div class="brand-text">
+        <strong>МАЯК «СЕВЕРНЫЙ»</strong>
+        <span>пост № 4 · мыс Тёмный</span>
+      </div>
+    </div>
+
+    <div class="hud-clock" aria-label="Время смены">
+      <div class="clock-meta">
+        <span>НОЧНАЯ СМЕНА</span>
+        <span>РАССВЕТ В 06:00</span>
+      </div>
+      <div class="clock-time" id="clockTime">00:00</div>
+      <div class="clock-progress" aria-hidden="true">
+        <div class="clock-fill" id="clockFill"></div>
+        <div class="clock-ticks">
+          <span>00</span><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat stat-saved">
+        <span class="stat-label">Проведено</span>
+        <span class="stat-value"><span id="savedCount">0</span><small>судов</small></span>
+      </div>
+      <div class="stat stat-rep">
+        <span class="stat-label">Репутация маяка</span>
+        <span class="rep-row">
+          <span class="rep-pips" id="repPips" aria-hidden="true">
+            <i class="pip"></i><i class="pip"></i><i class="pip"></i>
+          </span>
+          <span class="rep-text" id="repText">3 из 3</span>
+        </span>
+      </div>
+      <button id="pauseBtn" class="hud-button" type="button" aria-label="Пауза" title="Пауза (Esc)">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Всплывающие сообщения над сценой -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Нижняя приборная панель -->
+  <section id="bottomPanel" class="bottom-panel" aria-label="Панель оператора маяка">
+
+    <!-- 01. Генератор -->
+    <section class="panel-section gen-panel" aria-labelledby="genTitle">
+      <div class="section-head">
+        <h2 id="genTitle"><span>01</span> Энергоузел</h2>
+        <span class="section-note">дизель-генератор № 2</span>
+      </div>
+
+      <div class="gen-body">
+        <div class="gauge-wrap">
+          <canvas id="energyGauge" aria-label="Индикатор заряда генератора"></canvas>
+          <div class="gauge-readout">
+            <span class="gauge-value" id="energyValue">86</span><span class="gauge-unit">%</span>
+          </div>
+          <span class="gauge-caption">ЗАРЯД</span>
+        </div>
+
+        <div class="gen-controls">
+          <div class="power-state" id="powerState" data-level="ok">
+            <span class="state-led" aria-hidden="true"></span>
+            <span id="powerStateText">СЕТЬ В НОРМЕ</span>
+          </div>
+
+          <button id="primeBtn" class="prime-btn" type="button">
+            <span class="prime-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2 4.5 13.2h6.1L10 22l8.7-11.4h-6.3L13 2Z" fill="currentColor"/></svg>
+            </span>
+            <span class="prime-text">
+              <strong id="primeLabel">Подкачать генератор</strong>
+              <small id="primeHint">E или клик · +5% за подкачку</small>
+            </span>
+            <span class="prime-progress" id="primeProgress" aria-hidden="true"></span>
+          </button>
+
+          <button id="spotHold" class="spot-hold" type="button" aria-label="Удерживать для узкого прожектора">
+            <span class="spot-dot" aria-hidden="true"></span>
+            <span class="spot-text"><strong>Узкий прожектор</strong><small>ЛКМ / Пробел / кнопка</small></span>
+            <span class="spot-state" id="spotState">ШИРОКИЙ</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. Радиосвязь и телеграф -->
+    <section class="panel-section radio-panel" aria-labelledby="radioTitle">
+      <div class="section-head">
+        <h2 id="radioTitle"><span>02</span> Радиосвязь</h2>
+        <span class="section-note">частота 2182 кГц · аварийный канал</span>
+      </div>
+
+      <div class="scope-wrap">
+        <canvas id="scope" aria-label="Осциллограф радиоприёмника"></canvas>
+        <div class="scope-sender" id="radioSender">ЭФИР МОЛЧИТ</div>
+        <div class="scope-status" id="radioStatus" data-tone="idle">НЕТ ВЫЗОВА</div>
+      </div>
+
+      <div class="tape-row">
+        <span class="tape-label">Лента приёмника</span>
+        <div class="incoming-tape" id="incomingTape" aria-live="polite"><span class="tape-idle">— · —</span></div>
+        <span class="tape-wait" id="tapeWait" aria-hidden="true"></span>
+      </div>
+
+      <div class="telegraph-row">
+        <button id="morseKey" class="morse-key" type="button" aria-label="Телеграфный ключ: короткое нажатие — точка, длинное — тире. Клавиша F">
+          <span class="key-plate" aria-hidden="true"></span>
+          <span class="key-lever" aria-hidden="true"><i class="key-knob"></i><i class="key-pivot"></i></span>
+          <span class="key-caption" aria-hidden="true">КЛЮЧ <b>F</b></span>
+        </button>
+
+        <div class="input-box">
+          <div class="input-head">
+            <span>Ваша посылка</span>
+            <span class="input-timer" id="inputTimer"></span>
+          </div>
+          <div class="input-marks" id="inputMarks">—</div>
+          <div class="input-decoded" id="inputDecoded">Разбор: —</div>
+        </div>
+
+        <div class="radio-actions">
+          <button id="checkCodeBtn" class="mini-btn mini-btn--primary" type="button">Проверить</button>
+          <button id="resetCodeBtn" class="mini-btn" type="button">Сброс кода</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Шпаргалка -->
+    <section class="panel-section morse-panel" aria-labelledby="morseTitle">
+      <div class="section-head">
+        <h2 id="morseTitle"><span>03</span> Шпаргалка</h2>
+        <span class="section-note">русская азбука Морзе</span>
+      </div>
+
+      <div class="morse-sheet">
+        <div class="sheet-tape" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <strong>АЗБУКА МОРЗЕ · ПАМЯТКА ОПЕРАТОРА</strong>
+          <span>· коротко &nbsp; —&nbsp; дольше</span>
+        </div>
+        <div class="morse-grid" id="morseGrid" aria-label="Таблица русской азбуки Морзе"></div>
+        <p class="sheet-foot">Пауза ~1 с отделяет буквы в разборе, но на сверку не влияет: важен порядок точек и тире. «Проверить» или пауза 2 с запускают проверку.</p>
+      </div>
+    </section>
+
+  </section>
+
+  <!-- Стартовый экран -->
+  <div id="startScreen" class="overlay overlay-start">
+    <div class="start-content">
+      <p class="eyebrow"><span></span>Северный мыс · ночная вахта</p>
+      <h1 class="game-title">
+        <span class="title-main">Оператор<br>маяка</span>
+        <span class="title-sub">Азбука шторма</span>
+      </h1>
+      <p class="start-lead">
+        До рассвета — шесть часов. Туман, рифы и корабли, потерявшие курс.
+        Держите луч на воде, слушайте эфир и отвечайте кораблям их же кодом,
+        пока генератор не заглох, а мыс не забрал третье судно.
+      </p>
+
+      <div class="control-grid" aria-label="Управление">
+        <div class="control-item">
+          <span class="keys"><kbd>Мышь</kbd><i>/</i><kbd>A</kbd><kbd>D</kbd></span>
+          <span>наводить луч маяка</span>
+        </div>
+        <div class="control-item">
+          <span class="keys"><kbd>ЛКМ</kbd><i>/</i><kbd>Пробел</kbd></span>
+          <span>удерживать — узкий прожектор</span>
+        </div>
+        <div class="control-item">
+          <span class="keys"><kbd>F</kbd><i>/</i><span class="keys-text">клик по ключу</span></span>
+          <span>точка — коротко, тире — дольше</span>
+        </div>
+        <div class="control-item">
+          <span class="keys"><kbd>E</kbd><i>/</i><span class="keys-text">кнопка подкачки</span></span>
+          <span>подпитать генератор</span>
+        </div>
+      </div>
+
+      <div class="start-actions">
+        <button id="startBtn" class="btn btn-primary" type="button">
+          <span>Заступить на смену</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="start-note">Смена длится ≈ 3 минуты · допустимо не более трёх крушений</span>
+      </div>
+    </div>
+    <div class="start-stamp" aria-hidden="true">
+      <span>00:00</span>
+      <small>смена принята</small>
+    </div>
+  </div>
+
+  <!-- Пауза -->
+  <div id="pauseScreen" class="overlay overlay-center" hidden>
+    <div class="modal-card pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <p class="eyebrow"><span></span>Вахта приостановлена</p>
+      <h2 id="pauseTitle">Пауза</h2>
+      <p class="modal-lead">Море подождёт. Приборы и корабли замерли вместе с вами.</p>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="btn btn-primary" type="button">Продолжить смену</button>
+        <button id="soundToggleBtn" class="btn btn-ghost" type="button" aria-pressed="true">
+          <span class="sound-mark" aria-hidden="true"></span>
+          <span id="soundToggleText">Звук включён</span>
+        </button>
+      </div>
+      <p class="pause-hint"><kbd>Esc</kbd> — вернуться на пост</p>
+    </div>
+  </div>
+
+  <!-- Финал смены -->
+  <div id="endScreen" class="overlay overlay-center" hidden>
+    <div class="modal-card end-card" id="endCard" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <p class="eyebrow" id="endEyebrow"><span></span>Итоги вахты</p>
+      <h2 id="endTitle">Смена завершена</h2>
+      <p class="end-epigraph" id="endEpigraph"></p>
+
+      <div class="end-stats">
+        <div class="end-stat">
+          <span class="end-stat-value" id="endSaved">0</span>
+          <span class="end-stat-label">судов проведено</span>
+        </div>
+        <div class="end-stat">
+          <span class="end-stat-value" id="endWrecks">0</span>
+          <span class="end-stat-label">крушений у мыса</span>
+        </div>
+        <div class="end-stat">
+          <span class="end-stat-value" id="endAccuracy">0%</span>
+          <span class="end-stat-label">точность радиопередач</span>
+        </div>
+        <div class="end-stat">
+          <span class="end-stat-value" id="endArrived">0</span>
+          <span class="end-stat-label">дошли до порта</span>
+        </div>
+      </div>
+
+      <p class="end-detail" id="endDetail"></p>
+
+      <div class="end-actions">
+        <button id="restartBtn" class="btn btn-primary" type="button">Начать заново</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">Для работы игры необходим включённый JavaScript.</div>
+  </noscript>
+
+  <script src="script.js"></script>
+</body>
+</html>
